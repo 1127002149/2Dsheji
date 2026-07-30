@@ -89,6 +89,14 @@ func _on_exit_entered(body: Node) -> void:
     player.current_state = "victory"
     player.velocity = Vector2.ZERO
 
+func get_prototype_status() -> Dictionary:
+    return {
+        "players": get_tree().get_nodes_in_group("player").size(),
+        "breakables": get_tree().get_nodes_in_group("breakable").size(),
+        "hazards": get_tree().get_nodes_in_group("hazard").size(),
+        "victory": victory
+    }
+
 func _add_terrain(position_value: Vector2, size: Vector2) -> StaticBody2D:
     var body := StaticBody2D.new()
     body.position = position_value
