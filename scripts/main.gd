@@ -6,6 +6,7 @@ const BreakableScript = preload("res://scripts/breakable.gd")
 const HazardScript = preload("res://scripts/falling_hazard.gd")
 const HUDScript = preload("res://scripts/hud.gd")
 const ItemPickupScript = preload("res://scripts/item_pickup.gd")
+const PushableBodyScript = preload("res://scripts/pushable_body.gd")
 
 var player: CharacterBody2D
 var hud: CanvasLayer
@@ -41,6 +42,11 @@ func _build_terrain() -> void:
     _add_terrain(Vector2(1518, 742), Vector2(120, 40))
 
 func _build_interactions() -> void:
+    _add_pushable(
+        Vector2(245, 824),
+        Vector2(64, 64),
+        "PushableCrate"
+    )
     var hazard_a := _add_hazard(Vector2(395, 335), Vector2(255, 48), "HazardA")
     var support_a := _add_breakable(Vector2(395, 185), Vector2(24, 250), "SUPPORT", "SupportA")
     support_a.target_hazard = hazard_a
@@ -107,6 +113,9 @@ func get_prototype_status() -> Dictionary:
         "players": get_tree().get_nodes_in_group("player").size(),
         "breakables": get_tree().get_nodes_in_group("breakable").size(),
         "hazards": get_tree().get_nodes_in_group("hazard").size(),
+        "pushable_rigid_bodies": (
+            get_tree().get_nodes_in_group("pushable_rigidbody").size()
+        ),
         "pickups": get_tree().get_nodes_in_group("item_pickup").size(),
         "inventory_items": (
             player.inventory.get_item_count()
@@ -153,6 +162,19 @@ func _add_hazard(position_value: Vector2, size: Vector2, node_name: String) -> N
     hazard.position = position_value
     hazard.configure(size)
     return hazard
+
+
+func _add_pushable(
+    position_value: Vector2,
+    size: Vector2,
+    node_name: String
+) -> Node:
+    var body := PushableBodyScript.new()
+    body.name = node_name
+    body.position = position_value
+    body.configure(size)
+    add_child(body)
+    return body
 
 
 func _add_pickup(position_value: Vector2, item_data: Dictionary) -> Node:

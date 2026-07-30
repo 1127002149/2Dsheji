@@ -1,9 +1,8 @@
 class_name FallingHazard
-extends RigidBody2D
+extends "res://scripts/pushable_body.gd"
 
 const GameplayRules = preload("res://scripts/gameplay_rules.gd")
 
-var block_size := Vector2(180, 44)
 var armed := false
 var released := false
 var release_requested_count := 0
@@ -12,6 +11,7 @@ var last_vertical_speed := 0.0
 var impact_locked := false
 
 func _ready() -> void:
+    super._ready()
     add_to_group("hazard")
     z_index = 10
     collision_layer = 4
@@ -24,6 +24,10 @@ func _ready() -> void:
     body_entered.connect(_on_body_entered)
     _ensure_shape()
     queue_redraw()
+
+
+func can_receive_character_push() -> bool:
+    return released and not freeze
 
 func configure(new_size: Vector2) -> void:
     block_size = new_size

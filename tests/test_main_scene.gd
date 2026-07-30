@@ -21,6 +21,7 @@ func _run() -> void:
         expect(get_nodes_in_group("player").size() == 1, "Scene must contain exactly one player")
         expect(get_nodes_in_group("breakable").size() >= 3, "Scene must contain breakable walls and supports")
         expect(get_nodes_in_group("hazard").size() >= 2, "Scene must contain two falling hazards")
+        expect(get_nodes_in_group("pushable_rigidbody").size() >= 3, "Scene must contain a pushable crate and two releasable hazards")
         expect(get_nodes_in_group("exit").size() == 1, "Scene must contain one exit")
         expect(get_nodes_in_group("hud").size() == 1, "Scene must contain one HUD")
     if failures.is_empty():

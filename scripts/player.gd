@@ -188,7 +188,13 @@ func _physics_process(delta: float) -> void:
     if dash_timer > 0.0:
         dash_timer -= delta
         current_state = "dash"
+        var continuing_dash_direction := signf(velocity.x)
         move_and_slide()
+        push_collided_rigid_bodies(
+            continuing_dash_direction,
+            dash_speed,
+            is_on_floor()
+        )
         _update_dash_afterimages(delta, true)
         _emit_status()
         return
@@ -201,7 +207,13 @@ func _physics_process(delta: float) -> void:
 
     if Input.is_action_just_pressed("dash") and dashes_available > 0 and GameplayRules.can_act(current_state, "dash"):
         _start_dash(input_axis)
+        var starting_dash_direction := signf(velocity.x)
         move_and_slide()
+        push_collided_rigid_bodies(
+            starting_dash_direction,
+            dash_speed,
+            is_on_floor()
+        )
         _update_dash_afterimages(delta, true)
         _emit_status()
         return
@@ -239,9 +251,51 @@ func _physics_process(delta: float) -> void:
             velocity.y *= 0.48
 
     move_and_slide()
+    push_collided_rigid_bodies(
+        input_axis,
+        absf(input_axis) * run_speed,
+        is_on_floor()
+    )
     if global_position.y > 980.0:
         _die()
     _emit_status()
+
+
+func push_collided_rigid_bodies(
+    requested_direction: float,
+    requested_speed: float,
+    is_grounded_now: bool
+) -> int:
+    if absf(requested_direction) < 0.01:
+        return 0
+    var pushed_count := 0
+    var intended_direction := signf(requested_direction)
+    for collision_index in get_slide_collision_count():
+        var collision := get_slide_collision(collision_index)
+        var collision_normal := collision.get_normal()
+        if (
+            absf(collision_normal.x) < 0.65
+            or absf(collision_normal.y) > 0.65
+        ):
+            continue
+        var push_direction := -signf(collision_normal.x)
+        if push_direction != intended_direction:
+            continue
+        var collider: Object = collision.get_collider()
+        if (
+            collider is Node
+            and collider.is_in_group("pushable_rigidbody")
+            and collider.has_method("receive_character_push")
+            and bool(
+                collider.receive_character_push(
+                    push_direction,
+                    requested_speed,
+                    is_grounded_now
+                )
+            )
+        ):
+            pushed_count += 1
+    return pushed_count
 
 func _wall_side() -> int:
     if not is_inside_tree():

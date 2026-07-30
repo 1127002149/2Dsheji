@@ -1,6 +1,6 @@
 # Gravity Breaker Graybox
 
-根据《横版闯关游戏设计工作文档 v0.6（准星、枪线与冲刺残影稿）》及后续修改意见制作的 Godot 4 可玩灰盒原型。当前原型版本为 v0.8。
+根据《横版闯关游戏设计工作文档 v0.6（准星、枪线与冲刺残影稿）》及后续修改意见制作的 Godot 4 可玩灰盒原型。当前原型版本为 v0.9。
 
 ## 运行
 
@@ -16,6 +16,7 @@
 ## 操作
 
 - A / D：左右移动
+- 贴近红色动力箱后继续按 A / D：推动箱体；空中推动效果较弱
 - A / D 朝墙方向：持续拉墙；松开朝墙方向键立即脱手
 - S：空中快速下落
 - Space：跳跃 / 二段跳；空中长按可轻微滞空最多 0.5 秒；拉墙时点按可反复催动墙面跳跃
@@ -28,7 +29,16 @@
 - R：重置关卡
 - Esc：退出
 
-## v0.8 新增
+## v0.9 新增
+
+- 固定红色地形保持不可移动，新增独立红色动力箱，避免地形规则与物理道具混淆。
+- 出生区放置一个可直接测试的动力箱；角色从侧面持续按方向键即可推动。
+- 地面推动为标准强度，空中推动降为 30%，防止用跳跃碰撞轻易击飞重物。
+- 动力箱水平速度限制为 300 像素/秒，并配置阻尼与旋转锁定，连续接触时不会无限加速或翻滚失控。
+- 两个红色坠落物在悬吊阶段拒绝推动；支撑被破坏并完成释放后，自动切换为相同的可推动规则。
+- 冲刺侧撞也能传递水平推力，但仍受同一速度上限约束。
+
+## v0.8 保留功能
 
 - 枪线起点和实际射击起点统一移动到角色正中心，并增加清晰的中心起点标记。
 - 地图起始区域新增“能源核心”可拾取物，进入交互范围后显示 E 键提示。
@@ -73,6 +83,7 @@
 - OwnerSnapshot、ShotContext、DamageEvent 和统一伤害结算
 - 黄色可破坏墙体与黄色支撑点
 - 支撑点被破坏后触发红色坠落物
+- 红色动力箱与已释放坠落物可被人物从侧面推动
 - 坠落速度分档伤害
 - 3 点生命、死亡复位、关卡重置和出口
 - 生命、冲刺、拉墙状态与三槽武器 HUD
@@ -94,9 +105,10 @@ $tests = @(
     'res://tests/test_weapon_gameplay_integration.gd',
     'res://tests/test_movement_revision.gd',
     'res://tests/test_aim_visuals_and_dash_trail.gd',
-    'res://tests/test_v06_player_integration.gd'
-    'res://tests/test_weapon_roster_and_hud.gd'
-    'res://tests/test_inventory_and_interaction.gd'
+    'res://tests/test_v06_player_integration.gd',
+    'res://tests/test_weapon_roster_and_hud.gd',
+    'res://tests/test_inventory_and_interaction.gd',
+    'res://tests/test_pushable_rigidbody.gd'
 )
 foreach ($test in $tests) {
     & $godot --headless --path . --script $test
@@ -112,4 +124,4 @@ foreach ($test in $tests) {
 - 16 把武器均已完成数据注册和基础弹道/资源运行时；当前关卡默认直接携带其中 3 把，尚未制作拾取、军械库和关卡内配装流程。
 - 背包已完成 64 格收纳与显示框架；当前只有一个测试物品，尚未制作物品使用、丢弃、堆叠、拖放和分类筛选。
 - 准星已预留 Target 与 WeakPoint 形状，但当前关卡没有敌人或弱点目标。
-- v0.8 的参数是灰盒手感假设；自动测试、渲染截图和启动验证不等同于人工手感测试。
+- v0.9 的移动与推动参数是灰盒手感假设；自动测试、渲染截图和启动验证不等同于人工手感测试。

@@ -62,9 +62,9 @@ func _build_ui() -> void:
 
     var controls := Label.new()
     controls.position = Vector2(22, 820)
-    controls.size = Vector2(900, 66)
+    controls.size = Vector2(1080, 66)
     controls.add_theme_font_size_override("font_size", 16)
-    controls.text = "A/D 移动/拉墙  Space 跳跃/二段跳/滞空  Shift 水平冲刺  鼠标瞄准/左键射击\nE 拾取/交互  B 背包  滚轮切枪  S 快速下落  R 重置"
+    controls.text = "A/D 移动/拉墙/推动红箱  Space 跳跃/二段跳/滞空  Shift 水平冲刺  鼠标瞄准/左键射击\nE 拾取/交互  B 背包  滚轮切枪  S 快速下落  R 重置"
     controls.modulate = Color(1, 1, 1, 0.9)
     add_child(controls)
 
@@ -93,7 +93,7 @@ func _build_ui() -> void:
     message_label.size = Vector2(620, 90)
     message_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     message_label.add_theme_font_size_override("font_size", 29)
-    message_label.text = "拾取物品，射毁黄色结构，抵达右侧出口"
+    message_label.text = "拾取物品，推动红箱，射毁黄色结构，抵达出口"
     add_child(message_label)
 
     inventory_hud = InventoryHudScript.new()
