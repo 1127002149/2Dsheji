@@ -1,0 +1,82 @@
+class_name GameHUD
+extends CanvasLayer
+
+var health_label: Label
+var dash_label: Label
+var grip_bar: ProgressBar
+var message_label: Label
+
+func _ready() -> void:
+    add_to_group("hud")
+    layer = 20
+    _build_ui()
+
+func _build_ui() -> void:
+    var panel := ColorRect.new()
+    panel.position = Vector2(20, 18)
+    panel.size = Vector2(405, 118)
+    panel.color = Color(0.03, 0.04, 0.07, 0.82)
+    add_child(panel)
+
+    health_label = Label.new()
+    health_label.position = Vector2(40, 32)
+    health_label.add_theme_font_size_override("font_size", 24)
+    health_label.text = "生命  ■ ■ ■"
+    add_child(health_label)
+
+    dash_label = Label.new()
+    dash_label.position = Vector2(40, 68)
+    dash_label.add_theme_font_size_override("font_size", 20)
+    dash_label.text = "冲刺：可用"
+    add_child(dash_label)
+
+    var grip_caption := Label.new()
+    grip_caption.position = Vector2(180, 72)
+    grip_caption.text = "攀墙"
+    add_child(grip_caption)
+
+    grip_bar = ProgressBar.new()
+    grip_bar.position = Vector2(235, 70)
+    grip_bar.size = Vector2(165, 22)
+    grip_bar.min_value = 0.0
+    grip_bar.max_value = 1.0
+    grip_bar.value = 1.0
+    grip_bar.show_percentage = false
+    add_child(grip_bar)
+
+    var controls := Label.new()
+    controls.position = Vector2(22, 836)
+    controls.add_theme_font_size_override("font_size", 18)
+    controls.text = "A/D 移动  W 攀墙  S 快速下落  Space 跳跃  Shift 冲刺  鼠标瞄准  左键射击  R 重置"
+    controls.modulate = Color(1, 1, 1, 0.9)
+    add_child(controls)
+
+    message_label = Label.new()
+    message_label.position = Vector2(490, 46)
+    message_label.size = Vector2(620, 90)
+    message_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    message_label.add_theme_font_size_override("font_size", 29)
+    message_label.text = "射毁黄色结构，避开红色坠落物，抵达右侧出口"
+    add_child(message_label)
+
+func bind_player(player: Node) -> void:
+    player.health_changed.connect(_on_health_changed)
+    player.movement_status.connect(_on_movement_status)
+    _on_health_changed(player.health, player.max_health)
+    _on_movement_status(player.dashes_available > 0, 1.0)
+
+func _on_health_changed(current: int, maximum: int) -> void:
+    var hearts := ""
+    for i in maximum:
+        hearts += "■ " if i < current else "□ "
+    health_label.text = "生命  " + hearts
+
+func _on_movement_status(dash_ready: bool, grip_ratio: float) -> void:
+    dash_label.text = "冲刺：" + ("可用" if dash_ready else "恢复中")
+    dash_label.modulate = Color(0.35, 0.85, 1.0) if dash_ready else Color(0.55, 0.55, 0.6)
+    grip_bar.value = grip_ratio
+
+func show_victory() -> void:
+    message_label.text = "原型关卡完成！按 R 重新开始"
+    message_label.modulate = Color(0.45, 1.0, 0.55)
+
