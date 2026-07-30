@@ -12,6 +12,7 @@ var target_hazard: Node
 
 func _ready() -> void:
     add_to_group("breakable")
+    z_index = 10
     collision_layer = 2
     collision_mask = 0
     _ensure_shape()

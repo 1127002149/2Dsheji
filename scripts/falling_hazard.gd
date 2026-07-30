@@ -13,6 +13,7 @@ var impact_locked := false
 
 func _ready() -> void:
     add_to_group("hazard")
+    z_index = 10
     collision_layer = 4
     collision_mask = 1 | 2 | 4
     freeze = true

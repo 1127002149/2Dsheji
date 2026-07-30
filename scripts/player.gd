@@ -5,6 +5,8 @@ const GameplayRules = preload("res://scripts/gameplay_rules.gd")
 const WeaponLibraryScript = preload("res://scripts/weapon_library.gd")
 const WeaponRuntimeScript = preload("res://scripts/weapon_runtime.gd")
 const CombatResolverScript = preload("res://scripts/combat_resolver.gd")
+const AimVisualsScript = preload("res://scripts/aim_visuals.gd")
+const DashAfterimagePoolScript = preload("res://scripts/dash_afterimage_pool.gd")
 
 signal health_changed(current: int, maximum: int)
 signal movement_status(dash_ready: bool, grip_ratio: float)
@@ -29,6 +31,8 @@ signal died
 @export var hover_start_velocity := -80.0
 @export var wall_space_climb_speed := 90.0
 @export var wall_space_climb_duration := 0.35
+@export var aim_guide_range := 900.0
+@export var aim_center_deadzone := 32.0
 
 var health := 3
 var dashes_available := 1
@@ -53,6 +57,9 @@ var projectile_script := preload("res://scripts/projectile.gd")
 var weapon_library
 var weapon_runtime
 var combat_resolver
+var aim_visuals
+var dash_afterimage_pool
+var aim_visual_context: Dictionary = {}
 
 func _ready() -> void:
     health = max_health
@@ -68,6 +75,15 @@ func _ready() -> void:
     muzzle.name = "Muzzle"
     muzzle.position = Vector2(28, -4)
     add_child(muzzle)
+    aim_visuals = AimVisualsScript.new()
+    aim_visuals.name = "AimVisuals"
+    add_child(aim_visuals)
+    aim_visuals.configure(self, muzzle, aim_guide_range)
+    dash_afterimage_pool = DashAfterimagePoolScript.new()
+    dash_afterimage_pool.name = "DashAfterimagePool"
+    add_child(dash_afterimage_pool)
+    dash_afterimage_pool.configure(8, 6, 0.045, 35.0, 0.22)
+    Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
     _load_weapon_library()
     health_changed.emit(health, max_health)
     movement_status.emit(true, 1.0)
@@ -108,9 +124,7 @@ func _process(delta: float) -> void:
     if weapon_ready:
         weapon_runtime.tick(delta)
     var mouse_world := get_global_mouse_position()
-    aim_direction = GameplayRules.aim_direction(muzzle.global_position, mouse_world, aim_direction)
-    facing = 1 if aim_direction.x >= 0.0 else -1
-    muzzle.position = Vector2(28.0 * facing, -4.0)
+    refresh_aim_snapshot(mouse_world)
     if (
         weapon_ready
         and Input.is_action_pressed("shoot")
@@ -122,6 +136,11 @@ func _process(delta: float) -> void:
 
 func _physics_process(delta: float) -> void:
     if dead or not weapon_ready:
+        if dash_afterimage_pool != null:
+            if dead:
+                dash_afterimage_pool.clear_all()
+            else:
+                dash_afterimage_pool.interrupt()
         velocity = Vector2.ZERO
         return
     wall_lock_timer = maxf(0.0, wall_lock_timer - delta)
@@ -143,8 +162,10 @@ func _physics_process(delta: float) -> void:
         dash_timer -= delta
         current_state = "dash"
         move_and_slide()
+        _update_dash_afterimages(delta, true)
         _emit_status()
         return
+    _update_dash_afterimages(delta, false)
 
     var input_axis := Input.get_axis("move_left", "move_right")
     var wall_side := _wall_side()
@@ -154,6 +175,7 @@ func _physics_process(delta: float) -> void:
     if Input.is_action_just_pressed("dash") and dashes_available > 0 and GameplayRules.can_act(current_state, "dash"):
         _start_dash(input_axis)
         move_and_slide()
+        _update_dash_afterimages(delta, true)
         _emit_status()
         return
 
@@ -250,9 +272,57 @@ func apply_wall_space_climb(delta: float, jump_held: bool) -> bool:
     jump_buffer_timer = 0.0
     return true
 
+func refresh_aim_snapshot(mouse_world: Vector2) -> Dictionary:
+    if muzzle == null or aim_visuals == null:
+        return {}
+    var preliminary_direction := aim_direction.normalized()
+    if preliminary_direction.length_squared() <= 0.001:
+        preliminary_direction = Vector2.RIGHT
+    if global_position.distance_to(mouse_world) > aim_center_deadzone:
+        preliminary_direction = GameplayRules.aim_direction(
+            muzzle.global_position,
+            mouse_world,
+            preliminary_direction
+        )
+    facing = 1 if preliminary_direction.x >= 0.0 else -1
+    muzzle.position = Vector2(28.0 * facing, -4.0)
+    var can_fire_visual: bool = (
+        weapon_ready
+        and weapon_runtime != null
+        and GameplayRules.can_act(current_state, "shoot")
+    )
+    aim_visual_context = aim_visuals.update_aim(
+        mouse_world,
+        preliminary_direction,
+        can_fire_visual
+    )
+    aim_direction = aim_visual_context.get("aim_direction", preliminary_direction)
+    return aim_visual_context
+
+func _update_dash_afterimages(delta: float, is_dashing: bool) -> void:
+    if dash_afterimage_pool == null:
+        return
+    dash_afterimage_pool.update_dash(
+        delta,
+        is_dashing,
+        velocity.length(),
+        dash_speed,
+        global_position,
+        facing,
+        aim_direction
+    )
+
 func _shoot() -> void:
     if not weapon_ready or get_tree().current_scene == null:
         return
+    if aim_visual_context.is_empty():
+        refresh_aim_snapshot(get_global_mouse_position())
+    if bool(aim_visual_context.get("muzzle_blocked", false)):
+        return
+    var shot_aim_direction: Vector2 = aim_visual_context.get(
+        "aim_direction",
+        aim_direction
+    )
     var owner_snapshot: Dictionary = combat_resolver.make_owner_snapshot(
         "player",
         "player",
@@ -262,7 +332,7 @@ func _shoot() -> void:
         current_state == "wall",
         global_position,
         velocity,
-        aim_direction,
+        shot_aim_direction,
         muzzle.global_transform,
         Engine.get_physics_frames()
     )
@@ -271,7 +341,10 @@ func _shoot() -> void:
         return
     var projectile := projectile_script.new()
     get_tree().current_scene.add_child(projectile)
-    projectile.global_position = muzzle.global_position
+    projectile.global_position = aim_visual_context.get(
+        "muzzle_position",
+        muzzle.global_position
+    )
     projectile.setup_from_shot(shot_context, weapon_definition, self)
 
 func _load_weapon_library() -> void:
@@ -313,6 +386,8 @@ func take_damage(amount: int, source_position: Vector2 = global_position) -> voi
         _die()
         return
     current_state = "hurt"
+    if dash_afterimage_pool != null:
+        dash_afterimage_pool.interrupt()
     velocity = Vector2(signf(global_position.x - source_position.x) * 320.0, -260.0)
     await get_tree().create_timer(0.35).timeout
     if not dead:
@@ -323,6 +398,8 @@ func _die() -> void:
         return
     dead = true
     current_state = "dead"
+    if dash_afterimage_pool != null:
+        dash_afterimage_pool.clear_all()
     died.emit()
     await get_tree().create_timer(0.6).timeout
     if is_inside_tree() and get_tree().current_scene != null:
