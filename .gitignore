@@ -1,0 +1,4 @@
+.godot/
+.worktrees/
+*.tmp
+*.log
