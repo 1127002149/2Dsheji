@@ -5,6 +5,7 @@ var health_label: Label
 var dash_label: Label
 var grip_bar: ProgressBar
 var message_label: Label
+var weapon_label: Label
 
 func _ready() -> void:
     add_to_group("hud")
@@ -14,7 +15,7 @@ func _ready() -> void:
 func _build_ui() -> void:
     var panel := ColorRect.new()
     panel.position = Vector2(20, 18)
-    panel.size = Vector2(405, 118)
+    panel.size = Vector2(455, 148)
     panel.color = Color(0.03, 0.04, 0.07, 0.82)
     add_child(panel)
 
@@ -44,6 +45,12 @@ func _build_ui() -> void:
     grip_bar.show_percentage = false
     add_child(grip_bar)
 
+    weapon_label = Label.new()
+    weapon_label.position = Vector2(40, 105)
+    weapon_label.add_theme_font_size_override("font_size", 17)
+    weapon_label.text = "武器 正在载入"
+    add_child(weapon_label)
+
     var controls := Label.new()
     controls.position = Vector2(22, 836)
     controls.add_theme_font_size_override("font_size", 18)
@@ -62,8 +69,10 @@ func _build_ui() -> void:
 func bind_player(player: Node) -> void:
     player.health_changed.connect(_on_health_changed)
     player.movement_status.connect(_on_movement_status)
+    player.weapon_status_changed.connect(_on_weapon_status_changed)
     _on_health_changed(player.health, player.max_health)
     _on_movement_status(player.dashes_available > 0, 1.0)
+    _on_weapon_status_changed(player.get_weapon_status())
 
 func _on_health_changed(current: int, maximum: int) -> void:
     var hearts := ""
@@ -75,6 +84,17 @@ func _on_movement_status(dash_ready: bool, grip_ratio: float) -> void:
     dash_label.text = "冲刺：" + ("可用" if dash_ready else "恢复中")
     dash_label.modulate = Color(0.35, 0.85, 1.0) if dash_ready else Color(0.55, 0.55, 0.6)
     grip_bar.value = grip_ratio
+
+func _on_weapon_status_changed(status: Dictionary) -> void:
+    if not status.get("ready", false):
+        weapon_label.text = "武器库配置错误"
+        weapon_label.modulate = Color(1.0, 0.35, 0.3)
+        return
+    weapon_label.text = "武器 %s  |  库 v%s" % [
+        status.get("display_name", "未装备"),
+        status.get("library_version", "?")
+    ]
+    weapon_label.modulate = Color(1.0, 0.9, 0.45)
 
 func show_victory() -> void:
     message_label.text = "原型关卡完成！按 R 重新开始"

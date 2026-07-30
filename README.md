@@ -1,6 +1,6 @@
 # Gravity Breaker Graybox
 
-依据《横版闯关游戏设计工作文档 v0.3》制作的 Godot 4 可玩灰盒原型。
+依据《横版闯关游戏设计工作文档 v0.4（枪械库架构与统一结算钩子增补稿）》制作的 Godot 4 可玩灰盒原型。
 
 ## 运行
 
@@ -33,6 +33,11 @@
 - 单次空中冲刺
 - 墙滑、主动攀爬、墙跳和连续 2 秒强制脱墙
 - 鼠标世界坐标瞄准与射线子弹
+- 固定清单驱动的 v0.4 枪械库、模板继承和严格字段/引用校验
+- 不可变 OwnerSnapshot / ShotContext / DamageEvent
+- 统一射击间隔、护甲与最终伤害结算器
+- 钩子阶段顺序、同事件幂等和最大深度保护
+- 静态枪械定义与冷却、射击序列等运行时状态分离
 - 黄色可破坏墙体
 - 黄色支撑点触发红色坠落物
 - 坠落速度分档伤害
@@ -51,6 +56,8 @@ $godot = 'C:\Users\Administrator\Desktop\Godot_v4.7.1-stable_mono_win64\Godot_v4
 & $godot --headless --path . --script res://tests/test_interaction_contract.gd
 & $godot --headless --path . --script res://tests/test_main_scene.gd
 & $godot --headless --path . --script res://tests/smoke_test.gd
+& $godot --headless --path . --script res://tests/test_weapon_architecture.gd
+& $godot --headless --path . --script res://tests/test_weapon_gameplay_integration.gd
 & $godot --headless --path . --editor --quit
 ```
 
@@ -58,5 +65,6 @@ $godot = 'C:\Users\Administrator\Desktop\Godot_v4.7.1-stable_mono_win64\Godot_v4
 
 - 使用程序绘制的色块，没有正式角色动画、音效或外部美术素材。
 - 只有一个验证关卡，不包含敌人、成长、存档或多关卡流程。
+- v0.4 本轮只注册并接入 1 把无限弹药基础手枪；霰弹、束流、爆炸等行为模板保留为后续扩展方向，不虚构未验证内容。
 - 参数是首轮手感假设，应在实际游玩后调整。
 

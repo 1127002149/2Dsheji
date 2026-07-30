@@ -1,0 +1,10 @@
+{
+  "id": "wpn_pistol_01",
+  "template_id": "template_pistol",
+  "schema_version": 1,
+  "display_name": "基础手枪",
+  "tags": [
+    "player",
+    "prototype"
+  ]
+}

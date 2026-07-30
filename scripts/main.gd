@@ -90,10 +90,15 @@ func _on_exit_entered(body: Node) -> void:
     player.velocity = Vector2.ZERO
 
 func get_prototype_status() -> Dictionary:
+    var weapon_status: Dictionary = player.get_weapon_status() if is_instance_valid(player) else {}
     return {
         "players": get_tree().get_nodes_in_group("player").size(),
         "breakables": get_tree().get_nodes_in_group("breakable").size(),
         "hazards": get_tree().get_nodes_in_group("hazard").size(),
+        "weapon_ready": weapon_status.get("ready", false),
+        "weapon_id": weapon_status.get("weapon_id", ""),
+        "weapon_library_version": weapon_status.get("library_version", ""),
+        "formula_version": weapon_status.get("formula_version", ""),
         "victory": victory
     }
 

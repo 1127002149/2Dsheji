@@ -1,0 +1,27 @@
+{
+  "id": "template_pistol",
+  "schema_version": 1,
+  "display_name": "手枪模板",
+  "tags": [
+    "prototype"
+  ],
+  "fire_mode": "auto_test",
+  "pattern_id": "single",
+  "delivery_type": "projectile",
+  "hook_ids": [],
+  "rpm": 300.0,
+  "projectile_id": "projectile_basic",
+  "speed": 1150.0,
+  "gravity_scale": 0.0,
+  "lifetime": 1.5,
+  "base_damage": 1.0,
+  "damage_type": "impact",
+  "falloff_curve_id": "falloff.short",
+  "crit_profile_id": "crit.none",
+  "pellet_count": 1,
+  "spread_profile_id": "spread.zero",
+  "penetration_profile_id": "penetration.none",
+  "infinite_ammo": true,
+  "min_damage": 0,
+  "max_damage": 999
+}

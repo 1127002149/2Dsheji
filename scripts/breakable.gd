@@ -43,6 +43,21 @@ func apply_damage(amount: int, _hit_point: Vector2 = global_position) -> void:
     if durability == 0:
         _break()
 
+func get_combat_snapshot() -> Dictionary:
+    var snapshot := {
+        "entity_id": "breakable:%d" % get_instance_id(),
+        "team_id": "world",
+        "health": durability,
+        "max_health": max_durability,
+        "armor": 0.0,
+        "resistance": 1.0,
+        "state_multiplier": 1.0,
+        "is_dead": destroyed,
+        "tags": ["breakable", kind.to_lower()]
+    }
+    snapshot.make_read_only()
+    return snapshot
+
 func _break() -> void:
     if destroyed:
         return
