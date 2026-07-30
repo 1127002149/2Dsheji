@@ -27,7 +27,23 @@ const TEMPLATE_FIELDS := [
     "penetration_profile_id",
     "infinite_ammo",
     "min_damage",
-    "max_damage"
+    "max_damage",
+    "role",
+    "description",
+    "advantage",
+    "tradeoff",
+    "ammo_model",
+    "magazine_size",
+    "reserve_ammo",
+    "reload_time",
+    "resource_regen",
+    "ammo_cost",
+    "guide_range",
+    "switch_time",
+    "spread_degrees",
+    "structure_damage_multiplier",
+    "hud_color",
+    "traits"
 ]
 const WEAPON_FIELDS := [
     "id",
@@ -53,7 +69,23 @@ const WEAPON_FIELDS := [
     "penetration_profile_id",
     "infinite_ammo",
     "min_damage",
-    "max_damage"
+    "max_damage",
+    "role",
+    "description",
+    "advantage",
+    "tradeoff",
+    "ammo_model",
+    "magazine_size",
+    "reserve_ammo",
+    "reload_time",
+    "resource_regen",
+    "ammo_cost",
+    "guide_range",
+    "switch_time",
+    "spread_degrees",
+    "structure_damage_multiplier",
+    "hud_color",
+    "traits"
 ]
 const MANIFEST_FIELDS := [
     "schema_version",
@@ -67,6 +99,7 @@ const MANIFEST_FIELDS := [
 
 var _templates: Dictionary = {}
 var _weapons: Dictionary = {}
+var _weapon_order: Array[String] = []
 var library_version := ""
 var formula_version := ""
 var content_hash := 0
@@ -77,6 +110,7 @@ func load_default() -> Dictionary:
 func load_manifest(path: String) -> Dictionary:
     _templates.clear()
     _weapons.clear()
+    _weapon_order.clear()
     var errors: Array[String] = []
     var warnings: Array[String] = []
     var loaded_template_records: Array = []
@@ -141,6 +175,7 @@ func load_manifest(path: String) -> Dictionary:
         compiled["shot_interval"] = 60.0 / float(compiled["rpm"])
         _deep_freeze(compiled)
         _weapons[weapon_id] = compiled
+        _weapon_order.append(weapon_id)
 
     if _templates.is_empty():
         errors.append("weapon library has no valid templates")
@@ -148,6 +183,7 @@ func load_manifest(path: String) -> Dictionary:
         errors.append("weapon library has no valid weapons")
     if not errors.is_empty():
         _weapons.clear()
+        _weapon_order.clear()
         return {"ok": false, "errors": errors, "warnings": warnings}
 
     content_hash = compute_content_hash(manifest, loaded_template_records, loaded_weapon_records)
@@ -165,6 +201,9 @@ func require_weapon(weapon_id: String) -> Dictionary:
         push_error("Unknown weapon id: %s" % weapon_id)
         return {}
     return _weapons[weapon_id]
+
+func get_weapon_ids() -> Array[String]:
+    return _weapon_order.duplicate()
 
 func get_template_source(template_id: String) -> Dictionary:
     if not _templates.has(template_id):
@@ -195,7 +234,21 @@ func validate_template_record(record: Dictionary) -> Array[String]:
         "crit_profile_id",
         "pellet_count",
         "spread_profile_id",
-        "penetration_profile_id"
+        "penetration_profile_id",
+        "display_name",
+        "advantage",
+        "tradeoff",
+        "ammo_model",
+        "magazine_size",
+        "reserve_ammo",
+        "reload_time",
+        "ammo_cost",
+        "guide_range",
+        "switch_time",
+        "spread_degrees",
+        "structure_damage_multiplier",
+        "hud_color",
+        "traits"
     ]:
         if not record.has(required):
             errors.append("template.%s is required" % required)
@@ -218,6 +271,7 @@ func validate_template_record(record: Dictionary) -> Array[String]:
         errors.append("template.pellet_count must be between 1 and 32")
     if str(record.get("delivery_type", "")) not in ["projectile", "hitscan"]:
         errors.append("template.delivery_type is unsupported")
+    errors.append_array(_validate_runtime_fields(record, "template"))
     return errors
 
 func validate_weapon_record(record: Dictionary) -> Array[String]:
@@ -247,6 +301,54 @@ func validate_weapon_record(record: Dictionary) -> Array[String]:
         var pellet_count := int(record["pellet_count"])
         if pellet_count < 1 or pellet_count > 32:
             errors.append("weapon.pellet_count must be between 1 and 32")
+    errors.append_array(_validate_runtime_fields(record, "weapon", true))
+    return errors
+
+func _validate_runtime_fields(
+    record: Dictionary,
+    prefix: String,
+    optional: bool = false
+) -> Array[String]:
+    var errors: Array[String] = []
+    if not optional or record.has("ammo_model"):
+        if str(record.get("ammo_model", "")) not in ["magazine", "energy"]:
+            errors.append("%s.ammo_model is unsupported" % prefix)
+    if not optional or record.has("magazine_size"):
+        if int(record.get("magazine_size", 0)) <= 0:
+            errors.append("%s.magazine_size must be greater than zero" % prefix)
+    if not optional or record.has("reserve_ammo"):
+        if int(record.get("reserve_ammo", -2)) < -1:
+            errors.append("%s.reserve_ammo must be -1 or greater" % prefix)
+    if not optional or record.has("reload_time"):
+        if float(record.get("reload_time", -1.0)) < 0.0:
+            errors.append("%s.reload_time must be non-negative" % prefix)
+    if not optional or record.has("ammo_cost"):
+        if float(record.get("ammo_cost", 0.0)) <= 0.0:
+            errors.append("%s.ammo_cost must be greater than zero" % prefix)
+    if not optional or record.has("guide_range"):
+        var range_value := float(record.get("guide_range", 0.0))
+        if range_value <= 0.0 or range_value > 450.0:
+            errors.append("%s.guide_range must be between 1 and 450" % prefix)
+    if not optional or record.has("switch_time"):
+        var switch_value := float(record.get("switch_time", 0.0))
+        if switch_value < 0.05 or switch_value > 0.55:
+            errors.append("%s.switch_time must be between 0.05 and 0.55" % prefix)
+    if not optional or record.has("spread_degrees"):
+        var spread_value := float(record.get("spread_degrees", -1.0))
+        if spread_value < 0.0 or spread_value > 30.0:
+            errors.append("%s.spread_degrees must be between 0 and 30" % prefix)
+    if not optional or record.has("structure_damage_multiplier"):
+        if float(record.get("structure_damage_multiplier", 0.0)) <= 0.0:
+            errors.append(
+                "%s.structure_damage_multiplier must be greater than zero" % prefix
+            )
+    if not optional or record.has("hud_color"):
+        var color_text := str(record.get("hud_color", ""))
+        if color_text.length() != 7 or not color_text.begins_with("#"):
+            errors.append("%s.hud_color must use #RRGGBB" % prefix)
+    if not optional or record.has("traits"):
+        if not record.get("traits", []) is Array:
+            errors.append("%s.traits must be an array" % prefix)
     return errors
 
 func _validate_compiled_references(record: Dictionary, curve_ids: Array, hook_ids: Array) -> Array[String]:

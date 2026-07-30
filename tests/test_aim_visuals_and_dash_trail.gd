@@ -67,7 +67,7 @@ func _test_aim_visuals(aim_visuals_script: Script) -> void:
 
     var visuals = aim_visuals_script.new()
     world.add_child(visuals)
-    visuals.configure(owner, muzzle, 500.0)
+    visuals.configure(owner, muzzle, 450.0)
     await physics_frame
     await physics_frame
 
@@ -128,7 +128,7 @@ func _test_aim_visuals(aim_visuals_script: Script) -> void:
     expect(
         float(out_of_range.get("muzzle_position", Vector2.ZERO).distance_to(
             out_of_range.get("guide_end", Vector2.ZERO)
-        )) <= 500.01,
+        )) <= 450.01,
         "Guide geometry must never exceed the configured range",
     )
 

@@ -104,6 +104,7 @@ func get_prototype_status() -> Dictionary:
 
 func _add_terrain(position_value: Vector2, size: Vector2) -> StaticBody2D:
     var body := StaticBody2D.new()
+    body.add_to_group("wall_interactable")
     body.position = position_value
     body.collision_layer = 2
     body.collision_mask = 0

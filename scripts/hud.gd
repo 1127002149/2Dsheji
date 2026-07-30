@@ -1,11 +1,14 @@
 class_name GameHUD
 extends CanvasLayer
 
+const WeaponHudScript = preload("res://scripts/weapon_hud.gd")
+
 var health_label: Label
 var dash_label: Label
 var grip_bar: ProgressBar
 var message_label: Label
 var weapon_label: Label
+var weapon_hud
 
 func _ready() -> void:
     add_to_group("hud")
@@ -33,7 +36,7 @@ func _build_ui() -> void:
 
     var grip_caption := Label.new()
     grip_caption.position = Vector2(180, 72)
-    grip_caption.text = "攀墙"
+    grip_caption.text = "拉墙"
     add_child(grip_caption)
 
     grip_bar = ProgressBar.new()
@@ -51,10 +54,13 @@ func _build_ui() -> void:
     weapon_label.text = "武器 正在载入"
     add_child(weapon_label)
 
+    weapon_hud = WeaponHudScript.new()
+    add_child(weapon_hud)
+
     var controls := Label.new()
     controls.position = Vector2(22, 836)
     controls.add_theme_font_size_override("font_size", 18)
-    controls.text = "A/D 移动  W 攀墙  S 快速下落  Space 跳跃/二段跳/滞空/贴墙缓爬  Shift 水平冲刺  鼠标瞄准  左键射击"
+    controls.text = "A/D 移动/拉墙  S 快速下落  Space 跳跃/二段跳/滞空  Shift 水平冲刺  滚轮切枪  鼠标瞄准  左键射击"
     controls.modulate = Color(1, 1, 1, 0.9)
     add_child(controls)
 
@@ -90,11 +96,13 @@ func _on_weapon_status_changed(status: Dictionary) -> void:
         weapon_label.text = "武器库配置错误"
         weapon_label.modulate = Color(1.0, 0.35, 0.3)
         return
-    weapon_label.text = "武器 %s  |  库 v%s" % [
-        status.get("display_name", "未装备"),
-        status.get("library_version", "?")
+    weapon_label.text = "武器库 %d 把  |  v%s" % [
+        status.get("library_count", 0),
+        status.get("library_version", "?"),
     ]
     weapon_label.modulate = Color(1.0, 0.9, 0.45)
+    if weapon_hud != null:
+        weapon_hud.update_view_model(status.get("hud_view_model", {}))
 
 func show_victory() -> void:
     message_label.text = "原型关卡完成！按 R 重新开始"

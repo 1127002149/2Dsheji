@@ -34,13 +34,13 @@ func _run() -> void:
 
     var pistol: Dictionary = library.require_weapon("wpn_pistol_01")
     expect(pistol.is_read_only(), "Compiled weapon definitions must be immutable")
-    expect_equal(pistol.get("display_name"), "基础手枪", "Prototype pistol must use the registered display name")
-    expect_equal(pistol.get("shot_interval"), 0.2, "300 RPM must compile to a 0.2 second shot interval")
-    expect_equal(pistol.get("delivery_type"), "projectile", "Prototype pistol must use the projectile template")
-    expect_equal(pistol.get("base_damage"), 1.0, "Prototype pistol must keep one point of base damage")
+    expect_equal(pistol.get("display_name"), "裂轨手枪", "Prototype pistol must use the document-defined display name")
+    expect_equal(pistol.get("shot_interval"), 0.25, "240 RPM must compile to a 0.25 second shot interval")
+    expect_equal(pistol.get("delivery_type"), "hitscan", "Prototype pistol must use its document-defined delivery type")
+    expect_equal(pistol.get("base_damage"), 18.0, "Prototype pistol must compile its v0.7 base damage")
     expect(library.has_method("compute_content_hash"), "Weapon library must hash manifest, templates, and weapon records")
     if library.has_method("compute_content_hash"):
-        var hash_template: Dictionary = library.get_template_source("template_pistol")
+        var hash_template: Dictionary = library.get_template_source("template_weapon_base")
         var hash_weapon_a := {"id": "hash_weapon", "base_damage": 1.0}
         var hash_weapon_b := {"id": "hash_weapon", "base_damage": 2.0}
         expect(
@@ -51,7 +51,7 @@ func _run() -> void:
 
     var illegal_record := {
         "id": "wpn_illegal",
-        "template_id": "template_pistol",
+        "template_id": "template_weapon_base",
         "schema_version": 1,
         "formula": "base_damage * 999"
     }
@@ -59,7 +59,7 @@ func _run() -> void:
     expect(not illegal_errors.is_empty(), "Executable per-weapon formula fields must be rejected")
     var invalid_override_record := {
         "id": "wpn_invalid_override",
-        "template_id": "template_pistol",
+        "template_id": "template_weapon_base",
         "schema_version": 1,
         "rpm": 0.0,
         "base_damage": -1.0
@@ -70,7 +70,7 @@ func _run() -> void:
         "Weapon overrides must revalidate RPM and damage instead of bypassing template limits"
     )
 
-    var zero_rpm_template: Dictionary = library.get_template_source("template_pistol").duplicate(true)
+    var zero_rpm_template: Dictionary = library.get_template_source("template_weapon_base").duplicate(true)
     zero_rpm_template["rpm"] = 0.0
     var rpm_errors: Array[String] = library.validate_template_record(zero_rpm_template)
     expect(not rpm_errors.is_empty(), "Zero RPM must be rejected before entering gameplay")

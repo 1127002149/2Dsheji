@@ -1,7 +1,6 @@
 class_name GameplayRules
 extends RefCounted
 
-const WALL_GRIP_LIMIT := 2.0
 const FALLING_MEDIUM_SPEED := 250.0
 const FALLING_HEAVY_SPEED := 520.0
 
@@ -10,9 +9,6 @@ static func aim_direction(muzzle: Vector2, mouse: Vector2, fallback: Vector2) ->
     if delta.length_squared() < 1.0:
         return fallback.normalized() if fallback.length_squared() > 0.0 else Vector2.RIGHT
     return delta.normalized()
-
-static func wall_grip_expired(elapsed: float) -> bool:
-    return elapsed >= WALL_GRIP_LIMIT
 
 static func falling_damage(speed: float) -> int:
     var absolute_speed := absf(speed)

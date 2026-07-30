@@ -25,8 +25,6 @@ func _run() -> void:
             rules.aim_direction(Vector2.ZERO, Vector2.ZERO, Vector2.UP).is_equal_approx(Vector2.UP),
             "zero-length aim should use fallback"
         )
-        expect_true(not rules.wall_grip_expired(1.99), "wall grip must remain before 2 seconds")
-        expect_true(rules.wall_grip_expired(2.0), "wall grip must expire at 2 seconds")
         expect_equal(rules.falling_damage(249.0), 0, "slow falling object should not hurt")
         expect_equal(rules.falling_damage(250.0), 1, "medium falling object should deal one damage")
         expect_equal(rules.falling_damage(521.0), 2, "fast falling object should deal two damage")

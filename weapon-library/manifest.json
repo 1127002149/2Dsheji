@@ -1,12 +1,27 @@
 {
   "schema_version": 1,
-  "library_version": "0.4.0",
+  "library_version": "0.7.0",
   "formula_version": "1.0.0",
   "templates": [
-    "res://weapon-library/templates/pistol.json"
+    "res://weapon-library/templates/weapon_base.json"
   ],
   "weapons": [
-    "res://weapon-library/weapons/wpn_pistol_01.json"
+    "res://weapon-library/weapons/wpn_pistol_01.json",
+    "res://weapon-library/weapons/wpn_smg_01.json",
+    "res://weapon-library/weapons/wpn_rifle_01.json",
+    "res://weapon-library/weapons/wpn_burst_01.json",
+    "res://weapon-library/weapons/wpn_shotgun_01.json",
+    "res://weapon-library/weapons/wpn_dmr_01.json",
+    "res://weapon-library/weapons/wpn_sniper_01.json",
+    "res://weapon-library/weapons/wpn_rail_01.json",
+    "res://weapon-library/weapons/wpn_nail_01.json",
+    "res://weapon-library/weapons/wpn_sonic_01.json",
+    "res://weapon-library/weapons/wpn_grenade_01.json",
+    "res://weapon-library/weapons/wpn_rocket_01.json",
+    "res://weapon-library/weapons/wpn_arc_01.json",
+    "res://weapon-library/weapons/wpn_cryo_01.json",
+    "res://weapon-library/weapons/wpn_flame_01.json",
+    "res://weapon-library/weapons/wpn_ricochet_01.json"
   ],
   "curves": [
     "falloff.short",

@@ -26,12 +26,12 @@ func _run() -> void:
     expect(player.has_method("apply_air_hold"), "Player must expose the air-hold transition used by physics")
     expect(player.has_method("try_double_jump"), "Player must expose the double-jump transition used by physics")
     expect(player.has_method("calculate_dash_velocity"), "Player must centralize horizontal-only dash velocity")
-    expect(player.has_method("apply_wall_space_climb"), "Player must centralize gentle wall-space climbing")
+    expect(player.has_method("apply_wall_pull"), "Player must centralize the interactable-wall pull transition")
     if (
         not player.has_method("apply_air_hold")
         or not player.has_method("try_double_jump")
         or not player.has_method("calculate_dash_velocity")
-        or not player.has_method("apply_wall_space_climb")
+        or not player.has_method("apply_wall_pull")
     ):
         _finish()
         return
@@ -62,16 +62,55 @@ func _run() -> void:
     expect_close(down_dash.x, -850.0, 0.001, "Dash without horizontal input must use facing")
     expect_close(down_dash.y, 0.0, 0.001, "Holding down must not create a downward dash")
 
-    player.wall_space_climb_remaining = 0.35
-    player.jump_buffer_timer = 0.1
-    player.velocity = Vector2(300.0, 220.0)
-    expect(player.apply_wall_space_climb(0.20, true), "Holding Space on a wall must start a gentle climb")
-    expect_close(player.velocity.x, 0.0, 0.001, "Wall Space must not kick the player away from the wall")
-    expect(player.velocity.y <= -60.0 and player.velocity.y >= -120.0, "Wall Space climb must be gentle rather than a jump impulse")
-    expect_close(player.wall_space_climb_remaining, 0.15, 0.001, "Wall Space climb must have a short distance budget")
-    expect_close(player.jump_buffer_timer, 0.0, 0.001, "Wall Space climb must consume the jump request")
-    player.apply_wall_space_climb(0.20, true)
-    expect(not player.apply_wall_space_climb(0.01, true), "Holding Space must stop climbing after the short wall budget")
+    player.velocity = Vector2(600.0, 180.0)
+    player.air_jumps_available = 0
+    player.hover_remaining = 0.0
+    expect(
+        player.apply_wall_pull(0.05, 1, true, false, false),
+        "Holding toward an interactable wall must maintain wall pull without a time limit",
+    )
+    expect(
+        player.velocity.x > 300.0,
+        "Wall contact must decelerate incoming momentum smoothly instead of stopping it instantly",
+    )
+    expect(
+        player.air_jumps_available == 1,
+        "Contact with an interactable wall must restore the airborne jump",
+    )
+    expect(
+        not player.apply_wall_pull(0.05, 1, false, false, false),
+        "Releasing the wall-side direction must detach immediately",
+    )
+
+    player.velocity = Vector2(80.0, 120.0)
+    player.air_jumps_available = 0
+    expect(
+        player.apply_wall_pull(0.016, 1, true, true, true),
+        "Pressing jump during wall pull must consume the refreshed double jump",
+    )
+    expect(
+        player.velocity.y < -500.0 and player.air_jumps_available == 0,
+        "Wall-assisted double jump must produce a full upward impulse",
+    )
+    expect_close(
+        player.hover_remaining,
+        player.hover_duration,
+        0.001,
+        "Each wall-assisted jump must restore the air-hold window between jump inputs",
+    )
+    expect(
+        player.apply_wall_pull(0.05, 1, true, false, true),
+        "Continuing to hold toward the wall must return to wall pull after the jump gap",
+    )
+    expect(
+        player.air_jumps_available == 1,
+        "Sustained interactable-wall contact must re-arm another double jump",
+    )
+    expect(
+        player.apply_wall_pull(0.016, 1, true, true, true)
+        and player.velocity.y < -500.0,
+        "Repeated jump presses must allow climbing a high interactable wall",
+    )
 
     _finish()
 

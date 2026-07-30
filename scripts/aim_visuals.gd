@@ -26,10 +26,11 @@ const WORLD_MASK := 2 | 4
 const ZERO_AIM_EPSILON := 0.001
 const GUIDE_PROTECTION_LENGTH := 14.0
 const OWNER_AIM_DEADZONE := 32.0
+const MAX_GUIDE_RANGE := 450.0
 
 var owner_body: CollisionObject2D
 var muzzle_marker: Node2D
-var guide_range := 900.0
+var guide_range := MAX_GUIDE_RANGE
 var event_sequence := 0
 var latest_context: Dictionary = {}
 var guide_painter: GuidePainter
@@ -45,12 +46,16 @@ func _ready() -> void:
 func configure(
     new_owner_body: CollisionObject2D,
     new_muzzle_marker: Node2D,
-    new_guide_range: float = 900.0
+    new_guide_range: float = MAX_GUIDE_RANGE
 ) -> void:
     owner_body = new_owner_body
     muzzle_marker = new_muzzle_marker
-    guide_range = maxf(1.0, new_guide_range)
+    guide_range = clampf(new_guide_range, 1.0, MAX_GUIDE_RANGE)
     _ensure_painters()
+
+
+func set_guide_range(new_guide_range: float) -> void:
+    guide_range = clampf(new_guide_range, 1.0, MAX_GUIDE_RANGE)
 
 
 func _ensure_painters() -> void:

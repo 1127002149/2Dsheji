@@ -3,8 +3,8 @@ extends CharacterBody2D
 
 const GameplayRules = preload("res://scripts/gameplay_rules.gd")
 const WeaponLibraryScript = preload("res://scripts/weapon_library.gd")
-const WeaponRuntimeScript = preload("res://scripts/weapon_runtime.gd")
 const CombatResolverScript = preload("res://scripts/combat_resolver.gd")
+const WeaponLoadoutScript = preload("res://scripts/weapon_loadout.gd")
 const AimVisualsScript = preload("res://scripts/aim_visuals.gd")
 const DashAfterimagePoolScript = preload("res://scripts/dash_afterimage_pool.gd")
 
@@ -21,7 +21,8 @@ signal died
 @export var gravity := 1700.0
 @export var jump_speed := 650.0
 @export var wall_slide_speed := 140.0
-@export var wall_climb_speed := 110.0
+@export var wall_pull_deceleration := 1500.0
+@export var wall_pull_vertical_deceleration := 900.0
 @export var dash_speed := 850.0
 @export var dash_duration := 0.16
 @export var max_air_jumps := 1
@@ -29,9 +30,7 @@ signal died
 @export var hover_duration := 0.5
 @export var hover_gravity_scale := 0.18
 @export var hover_start_velocity := -80.0
-@export var wall_space_climb_speed := 90.0
-@export var wall_space_climb_duration := 0.35
-@export var aim_guide_range := 900.0
+@export var aim_guide_range := 450.0
 @export var aim_center_deadzone := 32.0
 
 var health := 3
@@ -40,13 +39,10 @@ var air_jumps_available := 1
 var current_state := "airborne"
 var aim_direction := Vector2.RIGHT
 var facing := 1
-var wall_grip_elapsed := 0.0
-var wall_lock_timer := 0.0
 var coyote_timer := 0.0
 var jump_buffer_timer := 0.0
 var dash_timer := 0.0
 var hover_remaining := 0.5
-var wall_space_climb_remaining := 0.35
 var dead := false
 var weapon_ready := false
 var weapon_definition: Dictionary = {}
@@ -56,16 +52,17 @@ var muzzle: Marker2D
 var projectile_script := preload("res://scripts/projectile.gd")
 var weapon_library
 var weapon_runtime
+var weapon_loadout
 var combat_resolver
 var aim_visuals
 var dash_afterimage_pool
 var aim_visual_context: Dictionary = {}
+var queued_switch_direction := 0
 
 func _ready() -> void:
     health = max_health
     air_jumps_available = max_air_jumps
     hover_remaining = hover_duration
-    wall_space_climb_remaining = wall_space_climb_duration
     add_to_group("player")
     collision_layer = 1
     collision_mask = 2 | 4
@@ -119,16 +116,22 @@ func _unhandled_input(event: InputEvent) -> void:
         get_tree().reload_current_scene()
     if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
         get_tree().quit()
+    if event is InputEventMouseButton and event.pressed:
+        if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+            request_weapon_switch(-1)
+        elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+            request_weapon_switch(1)
 
 func _process(delta: float) -> void:
     if weapon_ready:
-        weapon_runtime.tick(delta)
+        tick_weapon_system(delta)
     var mouse_world := get_global_mouse_position()
     refresh_aim_snapshot(mouse_world)
     if (
         weapon_ready
         and Input.is_action_pressed("shoot")
-        and weapon_runtime.can_fire()
+        and weapon_loadout != null
+        and weapon_loadout.can_fire()
         and GameplayRules.can_act(current_state, "shoot")
     ):
         _shoot()
@@ -143,7 +146,6 @@ func _physics_process(delta: float) -> void:
                 dash_afterimage_pool.interrupt()
         velocity = Vector2.ZERO
         return
-    wall_lock_timer = maxf(0.0, wall_lock_timer - delta)
     if Input.is_action_just_pressed("jump"):
         jump_buffer_timer = 0.10
     else:
@@ -153,8 +155,6 @@ func _physics_process(delta: float) -> void:
         dashes_available = 1
         air_jumps_available = max_air_jumps
         hover_remaining = hover_duration
-        wall_space_climb_remaining = wall_space_climb_duration
-        wall_grip_elapsed = 0.0
     else:
         coyote_timer = maxf(0.0, coyote_timer - delta)
 
@@ -170,7 +170,7 @@ func _physics_process(delta: float) -> void:
     var input_axis := Input.get_axis("move_left", "move_right")
     var wall_side := _wall_side()
     var pressing_wall := wall_side != 0 and signf(input_axis) == float(wall_side)
-    var on_usable_wall := not is_on_floor() and pressing_wall and wall_lock_timer <= 0.0
+    var on_usable_wall := not is_on_floor() and pressing_wall
 
     if Input.is_action_just_pressed("dash") and dashes_available > 0 and GameplayRules.can_act(current_state, "dash"):
         _start_dash(input_axis)
@@ -180,22 +180,13 @@ func _physics_process(delta: float) -> void:
         return
 
     if on_usable_wall:
-        if current_state != "wall":
-            wall_space_climb_remaining = wall_space_climb_duration
-        current_state = "wall"
-        wall_grip_elapsed += delta
-        if GameplayRules.wall_grip_expired(wall_grip_elapsed):
-            wall_lock_timer = 0.20
-            wall_grip_elapsed = 0.0
-            velocity.x = -wall_side * 180.0
-        else:
-            velocity.x = move_toward(velocity.x, 0.0, ground_deceleration * delta)
-            if apply_wall_space_climb(delta, Input.is_action_pressed("jump")):
-                pass
-            elif Input.is_action_pressed("move_up"):
-                velocity.y = -wall_climb_speed
-            else:
-                velocity.y = minf(velocity.y + gravity * 0.25 * delta, wall_slide_speed)
+        apply_wall_pull(
+            delta,
+            wall_side,
+            pressing_wall,
+            jump_buffer_timer > 0.0,
+            Input.is_action_pressed("jump")
+        )
     else:
         current_state = "grounded" if is_on_floor() else "airborne"
         var acceleration := ground_acceleration if is_on_floor() else air_acceleration
@@ -226,10 +217,23 @@ func _physics_process(delta: float) -> void:
     _emit_status()
 
 func _wall_side() -> int:
-    if test_move(global_transform, Vector2(-3.0, 0.0)):
-        return -1
-    if test_move(global_transform, Vector2(3.0, 0.0)):
-        return 1
+    if not is_inside_tree():
+        return 0
+    for side in [-1, 1]:
+        for height_offset in [-18.0, 0.0, 18.0]:
+            var start := global_position + Vector2(0.0, height_offset)
+            var finish := start + Vector2(float(side) * 23.0, 0.0)
+            var query := PhysicsRayQueryParameters2D.create(start, finish, 2)
+            query.exclude = [get_rid()]
+            var hit := get_world_2d().direct_space_state.intersect_ray(query)
+            if hit.is_empty():
+                continue
+            var collider: Object = hit.get("collider")
+            if (
+                collider is Node
+                and collider.is_in_group("wall_interactable")
+            ):
+                return side
     return 0
 
 func _start_dash(input_axis: float) -> void:
@@ -263,13 +267,34 @@ func calculate_dash_velocity(input_axis: float, _wants_up: bool, _wants_down: bo
         horizontal_direction = float(facing)
     return Vector2(signf(horizontal_direction) * dash_speed, 0.0)
 
-func apply_wall_space_climb(delta: float, jump_held: bool) -> bool:
-    if not jump_held or wall_space_climb_remaining <= 0.0:
+func apply_wall_pull(
+    delta: float,
+    wall_side: int,
+    holding_toward_wall: bool,
+    jump_pressed: bool,
+    jump_held: bool
+) -> bool:
+    if wall_side == 0 or not holding_toward_wall:
         return false
-    wall_space_climb_remaining = maxf(0.0, wall_space_climb_remaining - delta)
-    velocity.x = 0.0
-    velocity.y = -wall_space_climb_speed
-    jump_buffer_timer = 0.0
+    current_state = "wall_pull"
+    air_jumps_available = max_air_jumps
+    velocity.x = move_toward(
+        velocity.x,
+        0.0,
+        wall_pull_deceleration * delta
+    )
+    if jump_pressed and try_double_jump(false, false):
+        hover_remaining = hover_duration
+        jump_buffer_timer = 0.0
+        return true
+    if velocity.y < 0.0 or (jump_held and hover_remaining > 0.0):
+        velocity.y += gravity * apply_air_hold(delta, jump_held) * delta
+    else:
+        velocity.y = move_toward(
+            velocity.y,
+            wall_slide_speed,
+            wall_pull_vertical_deceleration * delta
+        )
     return true
 
 func refresh_aim_snapshot(mouse_world: Vector2) -> Dictionary:
@@ -288,7 +313,8 @@ func refresh_aim_snapshot(mouse_world: Vector2) -> Dictionary:
     muzzle.position = Vector2(28.0 * facing, -4.0)
     var can_fire_visual: bool = (
         weapon_ready
-        and weapon_runtime != null
+        and weapon_loadout != null
+        and not weapon_loadout.is_switching()
         and GameplayRules.can_act(current_state, "shoot")
     )
     aim_visual_context = aim_visuals.update_aim(
@@ -313,7 +339,11 @@ func _update_dash_afterimages(delta: float, is_dashing: bool) -> void:
     )
 
 func _shoot() -> void:
-    if not weapon_ready or get_tree().current_scene == null:
+    if (
+        not weapon_ready
+        or weapon_loadout == null
+        or get_tree().current_scene == null
+    ):
         return
     if aim_visual_context.is_empty():
         refresh_aim_snapshot(get_global_mouse_position())
@@ -329,27 +359,63 @@ func _shoot() -> void:
         current_state,
         is_on_floor(),
         current_state == "dash",
-        current_state == "wall",
+        current_state == "wall_pull",
         global_position,
         velocity,
         shot_aim_direction,
         muzzle.global_transform,
         Engine.get_physics_frames()
     )
-    var shot_context: Dictionary = weapon_runtime.try_create_shot(owner_snapshot)
+    var shot_context: Dictionary = weapon_loadout.try_create_shot(owner_snapshot)
     if shot_context.is_empty():
+        weapon_status_changed.emit(get_weapon_status())
         return
+    var pellet_count := int(weapon_definition.get("pellet_count", 1))
+    var spread_radians := deg_to_rad(
+        float(weapon_definition.get("spread_degrees", 0.0))
+    )
+    for pellet_index in range(pellet_count):
+        var pellet_direction := shot_aim_direction
+        if pellet_count > 1 and spread_radians > 0.0:
+            var ratio := (
+                (float(pellet_index) + 0.5) / float(pellet_count)
+            )
+            pellet_direction = shot_aim_direction.rotated(
+                lerpf(-spread_radians * 0.5, spread_radians * 0.5, ratio)
+            )
+        _spawn_projectile(
+            shot_context,
+            pellet_direction,
+            pellet_index,
+            pellet_count
+        )
+    weapon_status_changed.emit(get_weapon_status())
+
+func _spawn_projectile(
+    shot_context: Dictionary,
+    pellet_direction: Vector2,
+    pellet_index: int,
+    pellet_count: int
+) -> void:
+    var pellet_context: Dictionary = shot_context.duplicate(true)
+    pellet_context["aim_direction"] = pellet_direction
+    pellet_context["pellet_index"] = pellet_index
+    pellet_context["pellet_count"] = pellet_count
+    pellet_context.make_read_only()
     var projectile := projectile_script.new()
     get_tree().current_scene.add_child(projectile)
     projectile.global_position = aim_visual_context.get(
         "muzzle_position",
         muzzle.global_position
     )
-    projectile.setup_from_shot(shot_context, weapon_definition, self)
+    projectile.setup_from_shot(
+        pellet_context,
+        weapon_definition,
+        self
+    )
 
 func _load_weapon_library() -> void:
     weapon_library = WeaponLibraryScript.new()
-    weapon_runtime = WeaponRuntimeScript.new()
     combat_resolver = CombatResolverScript.new()
     var result: Dictionary = weapon_library.load_default()
     weapon_ready = bool(result.get("ok", false))
@@ -360,9 +426,52 @@ func _load_weapon_library() -> void:
             push_error("Weapon library: %s" % error)
         weapon_status_changed.emit(get_weapon_status())
         return
-    weapon_definition = weapon_library.require_weapon("wpn_pistol_01")
-    weapon_runtime.configure(weapon_definition, "player")
+    weapon_loadout = WeaponLoadoutScript.new()
+    weapon_loadout.configure(
+        weapon_library,
+        ["wpn_pistol_01", "wpn_rifle_01", "wpn_shotgun_01"],
+        "player"
+    )
+    _sync_active_weapon()
     weapon_status_changed.emit(get_weapon_status())
+
+func request_weapon_switch(direction: int) -> bool:
+    if not weapon_ready or weapon_loadout == null or direction == 0:
+        return false
+    if current_state == "dash":
+        queued_switch_direction = signi(direction)
+        weapon_status_changed.emit(get_weapon_status())
+        return true
+    var accepted: bool = weapon_loadout.request_switch(
+        direction,
+        current_state
+    )
+    if accepted:
+        weapon_status_changed.emit(get_weapon_status())
+    return accepted
+
+func tick_weapon_system(delta: float) -> void:
+    if weapon_loadout == null:
+        return
+    if queued_switch_direction != 0 and current_state != "dash":
+        var direction := queued_switch_direction
+        queued_switch_direction = 0
+        weapon_loadout.request_switch(direction, current_state)
+    var changed: bool = weapon_loadout.tick(delta, current_state)
+    if changed:
+        _sync_active_weapon()
+    weapon_status_changed.emit(get_weapon_status())
+
+func _sync_active_weapon() -> void:
+    weapon_definition = weapon_loadout.get_active_definition()
+    weapon_runtime = weapon_loadout.get_active_runtime()
+    if aim_visuals != null:
+        aim_visuals.set_guide_range(
+            minf(
+                aim_guide_range,
+                float(weapon_definition.get("guide_range", aim_guide_range))
+            )
+        )
 
 func get_weapon_status() -> Dictionary:
     var status := {
@@ -372,6 +481,31 @@ func get_weapon_status() -> Dictionary:
         "library_version": weapon_library.library_version if weapon_library != null else "",
         "formula_version": weapon_library.formula_version if weapon_library != null else "",
         "shot_interval": float(weapon_definition.get("shot_interval", 0.0)),
+        "library_count": (
+            weapon_library.get_weapon_ids().size()
+            if weapon_library != null
+            else 0
+        ),
+        "equipped_ids": (
+            weapon_loadout.get_equipped_ids()
+            if weapon_loadout != null
+            else []
+        ),
+        "active_slot": (
+            weapon_loadout.active_slot
+            if weapon_loadout != null
+            else -1
+        ),
+        "switching": (
+            weapon_loadout.is_switching()
+            if weapon_loadout != null
+            else false
+        ),
+        "hud_view_model": (
+            weapon_loadout.get_hud_view_model()
+            if weapon_loadout != null
+            else {}
+        ),
         "errors": weapon_errors.duplicate()
     }
     status.make_read_only()
@@ -406,7 +540,7 @@ func _die() -> void:
         get_tree().reload_current_scene()
 
 func _emit_status() -> void:
-    var ratio := 1.0 - clampf(wall_grip_elapsed / GameplayRules.WALL_GRIP_LIMIT, 0.0, 1.0)
+    var ratio := 1.0 if current_state == "wall_pull" else 0.0
     movement_status.emit(dashes_available > 0, ratio)
 
 func _draw() -> void:
