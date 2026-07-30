@@ -1,0 +1,24 @@
+Gravity Breaker Graybox v0.4
+
+运行方法
+1. 将 ZIP 完整解压到同一文件夹。
+2. 双击 GravityBreaker.exe。
+3. GravityBreaker.exe 与 GravityBreaker.pck 必须保持在同一目录。
+
+操作
+A / D：左右移动
+W：攀墙
+S：快速下落
+Space：跳跃 / 墙跳
+Left Shift：冲刺
+鼠标：360 度瞄准
+鼠标左键：射击
+R：重置关卡
+Esc：退出
+
+目标
+射毁黄色结构，避开红色坠落物，并抵达右侧绿色出口。
+
+系统
+Windows 10 / 11，64 位。
+无需安装 Godot。
