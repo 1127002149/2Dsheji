@@ -9,8 +9,8 @@ Gravity Breaker Graybox v0.4
 A / D：左右移动
 W：攀墙
 S：快速下落
-Space：跳跃 / 墙跳
-Left Shift：冲刺
+Space：跳跃 / 二段跳；空中长按轻微滞空；贴墙长按短距离缓爬
+Left Shift：仅水平方向冲刺
 鼠标：360 度瞄准
 鼠标左键：射击
 R：重置关卡

@@ -22,9 +22,17 @@ signal died
 @export var wall_climb_speed := 110.0
 @export var dash_speed := 850.0
 @export var dash_duration := 0.16
+@export var max_air_jumps := 1
+@export var double_jump_speed := 620.0
+@export var hover_duration := 0.5
+@export var hover_gravity_scale := 0.18
+@export var hover_start_velocity := -80.0
+@export var wall_space_climb_speed := 90.0
+@export var wall_space_climb_duration := 0.35
 
 var health := 3
 var dashes_available := 1
+var air_jumps_available := 1
 var current_state := "airborne"
 var aim_direction := Vector2.RIGHT
 var facing := 1
@@ -33,6 +41,8 @@ var wall_lock_timer := 0.0
 var coyote_timer := 0.0
 var jump_buffer_timer := 0.0
 var dash_timer := 0.0
+var hover_remaining := 0.5
+var wall_space_climb_remaining := 0.35
 var dead := false
 var weapon_ready := false
 var weapon_definition: Dictionary = {}
@@ -46,6 +56,9 @@ var combat_resolver
 
 func _ready() -> void:
     health = max_health
+    air_jumps_available = max_air_jumps
+    hover_remaining = hover_duration
+    wall_space_climb_remaining = wall_space_climb_duration
     add_to_group("player")
     collision_layer = 1
     collision_mask = 2 | 4
@@ -119,6 +132,9 @@ func _physics_process(delta: float) -> void:
     if is_on_floor():
         coyote_timer = 0.10
         dashes_available = 1
+        air_jumps_available = max_air_jumps
+        hover_remaining = hover_duration
+        wall_space_climb_remaining = wall_space_climb_duration
         wall_grip_elapsed = 0.0
     else:
         coyote_timer = maxf(0.0, coyote_timer - delta)
@@ -142,20 +158,19 @@ func _physics_process(delta: float) -> void:
         return
 
     if on_usable_wall:
+        if current_state != "wall":
+            wall_space_climb_remaining = wall_space_climb_duration
         current_state = "wall"
         wall_grip_elapsed += delta
         if GameplayRules.wall_grip_expired(wall_grip_elapsed):
             wall_lock_timer = 0.20
             wall_grip_elapsed = 0.0
             velocity.x = -wall_side * 180.0
-        elif jump_buffer_timer > 0.0:
-            velocity = Vector2(-wall_side * 430.0, -jump_speed)
-            jump_buffer_timer = 0.0
-            wall_lock_timer = 0.20
-            wall_grip_elapsed = 0.0
         else:
             velocity.x = move_toward(velocity.x, 0.0, ground_deceleration * delta)
-            if Input.is_action_pressed("move_up"):
+            if apply_wall_space_climb(delta, Input.is_action_pressed("jump")):
+                pass
+            elif Input.is_action_pressed("move_up"):
                 velocity.y = -wall_climb_speed
             else:
                 velocity.y = minf(velocity.y + gravity * 0.25 * delta, wall_slide_speed)
@@ -168,12 +183,18 @@ func _physics_process(delta: float) -> void:
         else:
             velocity.x = move_toward(velocity.x, 0.0, ground_deceleration * delta)
         if not is_on_floor():
-            var fall_multiplier := 1.6 if Input.is_action_pressed("move_down") or velocity.y > 0.0 else 1.0
-            velocity.y += gravity * fall_multiplier * delta
+            var gravity_multiplier := (
+                1.6
+                if Input.is_action_pressed("move_down")
+                else apply_air_hold(delta, Input.is_action_pressed("jump"))
+            )
+            velocity.y += gravity * gravity_multiplier * delta
         if jump_buffer_timer > 0.0 and coyote_timer > 0.0:
             velocity.y = -jump_speed
             jump_buffer_timer = 0.0
             coyote_timer = 0.0
+        elif jump_buffer_timer > 0.0 and try_double_jump(is_on_floor(), false):
+            jump_buffer_timer = 0.0
         if Input.is_action_just_released("jump") and velocity.y < -180.0:
             velocity.y *= 0.48
 
@@ -190,18 +211,44 @@ func _wall_side() -> int:
     return 0
 
 func _start_dash(input_axis: float) -> void:
-    var dash_direction := Vector2(input_axis, 0.0)
-    if Input.is_action_pressed("move_up"):
-        dash_direction.y -= 1.0
-    if Input.is_action_pressed("move_down"):
-        dash_direction.y += 1.0
-    if dash_direction.length_squared() < 0.1:
-        dash_direction = Vector2(facing, 0.0)
-    dash_direction = dash_direction.normalized()
-    velocity = dash_direction * dash_speed
+    velocity = calculate_dash_velocity(
+        input_axis,
+        Input.is_action_pressed("move_up"),
+        Input.is_action_pressed("move_down")
+    )
     dash_timer = dash_duration
     dashes_available -= 1
     current_state = "dash"
+
+func apply_air_hold(delta: float, jump_held: bool) -> float:
+    var normal_gravity_scale := 1.45 if velocity.y > 0.0 else 1.0
+    if not jump_held or hover_remaining <= 0.0 or velocity.y < hover_start_velocity:
+        return normal_gravity_scale
+    hover_remaining = maxf(0.0, hover_remaining - delta)
+    return hover_gravity_scale
+
+func try_double_jump(is_grounded_now: bool, on_wall_now: bool) -> bool:
+    if is_grounded_now or on_wall_now or air_jumps_available <= 0:
+        return false
+    air_jumps_available -= 1
+    velocity.y = -double_jump_speed
+    jump_buffer_timer = 0.0
+    return true
+
+func calculate_dash_velocity(input_axis: float, _wants_up: bool, _wants_down: bool) -> Vector2:
+    var horizontal_direction := input_axis
+    if absf(horizontal_direction) < 0.1:
+        horizontal_direction = float(facing)
+    return Vector2(signf(horizontal_direction) * dash_speed, 0.0)
+
+func apply_wall_space_climb(delta: float, jump_held: bool) -> bool:
+    if not jump_held or wall_space_climb_remaining <= 0.0:
+        return false
+    wall_space_climb_remaining = maxf(0.0, wall_space_climb_remaining - delta)
+    velocity.x = 0.0
+    velocity.y = -wall_space_climb_speed
+    jump_buffer_timer = 0.0
+    return true
 
 func _shoot() -> void:
     if not weapon_ready or get_tree().current_scene == null:
@@ -293,3 +340,5 @@ func _draw() -> void:
     draw_rect(Rect2(-11, -35, 22, 14), body_color.lightened(0.15), true)
     draw_line(Vector2(0, -5), aim_direction * 33.0, Color(0.95, 0.95, 1.0), 6.0)
     draw_circle(aim_direction * 33.0, 4.0, Color(1.0, 0.85, 0.3))
+    if air_jumps_available > 0 and not is_on_floor():
+        draw_circle(Vector2(0, -45), 4.0, Color(0.35, 0.95, 1.0))

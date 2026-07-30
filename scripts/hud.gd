@@ -54,7 +54,7 @@ func _build_ui() -> void:
     var controls := Label.new()
     controls.position = Vector2(22, 836)
     controls.add_theme_font_size_override("font_size", 18)
-    controls.text = "A/D 移动  W 攀墙  S 快速下落  Space 跳跃  Shift 冲刺  鼠标瞄准  左键射击  R 重置"
+    controls.text = "A/D 移动  W 攀墙  S 快速下落  Space 跳跃/二段跳/滞空/贴墙缓爬  Shift 水平冲刺  鼠标瞄准  左键射击"
     controls.modulate = Color(1, 1, 1, 0.9)
     add_child(controls)
 

@@ -20,8 +20,8 @@
 - A / D：左右移动
 - W：贴墙时向上攀爬
 - S：空中快速下落
-- Space：跳跃 / 墙跳
-- Left Shift：冲刺
+- Space：跳跃 / 二段跳；空中长按可轻微滞空最多 0.5 秒；贴墙长按可短距离缓慢上爬
+- Left Shift：仅水平方向冲刺
 - 鼠标：360° 瞄准
 - 鼠标左键：射击
 - R：重置关卡
@@ -30,8 +30,11 @@
 ## 已实现
 
 - 带加速度、土狼时间和跳跃缓冲的横版移动
+- 一次空中二段跳
+- 接近最高点或下落时长按 Space，可消耗总计 0.5 秒的轻微滞空
 - 单次空中冲刺
-- 墙滑、主动攀爬、墙跳和连续 2 秒强制脱墙
+- 纯水平冲刺，不响应向上或向下输入
+- 墙滑、主动攀爬、Space 短距离缓爬和连续 2 秒强制脱墙
 - 鼠标世界坐标瞄准与射线子弹
 - 固定清单驱动的 v0.4 枪械库、模板继承和严格字段/引用校验
 - 不可变 OwnerSnapshot / ShotContext / DamageEvent
@@ -58,6 +61,7 @@ $godot = 'C:\Users\Administrator\Desktop\Godot_v4.7.1-stable_mono_win64\Godot_v4
 & $godot --headless --path . --script res://tests/smoke_test.gd
 & $godot --headless --path . --script res://tests/test_weapon_architecture.gd
 & $godot --headless --path . --script res://tests/test_weapon_gameplay_integration.gd
+& $godot --headless --path . --script res://tests/test_movement_revision.gd
 & $godot --headless --path . --editor --quit
 ```
 
