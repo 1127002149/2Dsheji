@@ -76,6 +76,18 @@ func _test_aim_visuals(aim_visuals_script: Script) -> void:
         Vector2.RIGHT,
         true,
     )
+    expect_close(
+        blocked.get("guide_start", Vector2.ONE),
+        owner.global_position,
+        0.01,
+        "Gun guide and its origin marker must begin at the character center",
+    )
+    expect_close(
+        blocked.get("shot_origin", Vector2.ONE),
+        owner.global_position,
+        0.01,
+        "The firing snapshot must share the character-centered guide origin",
+    )
     expect(blocked.get("state") == "Blocked", "Terrain must select the Blocked crosshair shape")
     expect(bool(blocked.get("is_blocked", false)), "Terrain hit must be marked as blocked")
     expect_close(
@@ -144,22 +156,22 @@ func _test_aim_visuals(aim_visuals_script: Script) -> void:
         "Mouse at the muzzle must keep the last valid direction without zero-vector jitter",
     )
 
-    var muzzle_wall := _make_block(Vector2(15.0, 0.0), Vector2(8.0, 80.0))
-    world.add_child(muzzle_wall)
+    var center_wall := _make_block(Vector2(15.0, 0.0), Vector2(8.0, 80.0))
+    world.add_child(center_wall)
     await physics_frame
     await physics_frame
-    var muzzle_blocked: Dictionary = visuals.update_aim(
+    var center_blocked: Dictionary = visuals.update_aim(
         Vector2(300.0, 0.0),
         Vector2.RIGHT,
         true,
     )
     expect(
-        bool(muzzle_blocked.get("muzzle_blocked", false)),
-        "A wall between the player center and muzzle must block firing",
+        center_blocked.get("state") == "Blocked",
+        "A wall immediately beside the character center must block the guide",
     )
     expect(
-        not bool(muzzle_blocked.get("guide_visible", true)),
-        "A blocked muzzle must not draw a line through the wall",
+        bool(center_blocked.get("guide_visible", false)),
+        "A character-centered guide must keep its short blocked segment visible",
     )
 
     world.queue_free()

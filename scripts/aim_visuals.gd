@@ -24,9 +24,9 @@ class CrosshairPainter:
 
 const WORLD_MASK := 2 | 4
 const ZERO_AIM_EPSILON := 0.001
-const GUIDE_PROTECTION_LENGTH := 14.0
 const OWNER_AIM_DEADZONE := 32.0
 const MAX_GUIDE_RANGE := 450.0
+const ORIGIN_BLOCK_DISTANCE := 18.0
 
 var owner_body: CollisionObject2D
 var muzzle_marker: Node2D
@@ -84,8 +84,8 @@ func update_aim(
         return latest_context
 
     event_sequence += 1
-    var muzzle_position := muzzle_marker.global_position
-    var raw_direction := mouse_world - muzzle_position
+    var shot_origin := owner_body.global_position
+    var raw_direction := mouse_world - shot_origin
     var use_fallback := (
         raw_direction.length_squared() <= ZERO_AIM_EPSILON
         or owner_body.global_position.distance_to(mouse_world)
@@ -99,14 +99,18 @@ func update_aim(
     if aim_direction.length_squared() <= ZERO_AIM_EPSILON:
         aim_direction = Vector2.RIGHT
 
-    var mouse_distance := muzzle_position.distance_to(mouse_world)
+    var mouse_distance := shot_origin.distance_to(mouse_world)
     var guide_distance := minf(mouse_distance, guide_range)
-    var query_end := muzzle_position + aim_direction * guide_distance
-    var muzzle_hit := _raycast(owner_body.global_position, muzzle_position)
-    var muzzle_blocked := not muzzle_hit.is_empty()
+    var query_end := shot_origin + aim_direction * guide_distance
     var first_hit: Dictionary = {}
-    if not muzzle_blocked and guide_distance > ZERO_AIM_EPSILON:
-        first_hit = _raycast(muzzle_position, query_end)
+    if guide_distance > ZERO_AIM_EPSILON:
+        first_hit = _raycast(shot_origin, query_end)
+    var origin_blocked := (
+        not first_hit.is_empty()
+        and shot_origin.distance_to(
+            first_hit.get("position", query_end)
+        ) <= ORIGIN_BLOCK_DISTANCE
+    )
 
     var block_point := query_end
     var state := "Normal"
@@ -115,11 +119,6 @@ func update_aim(
     if not can_fire:
         state = "Disabled"
         guide_visible = false
-    elif muzzle_blocked:
-        state = "Blocked"
-        is_blocked = true
-        guide_visible = false
-        block_point = muzzle_hit.get("position", muzzle_position)
     elif not first_hit.is_empty():
         block_point = first_hit.get("position", query_end)
         is_blocked = true
@@ -137,15 +136,18 @@ func update_aim(
     latest_context = {
         "event_id": "aim:%d" % event_sequence,
         "mouse_world": mouse_world,
-        "muzzle_position": muzzle_position,
+        "muzzle_position": shot_origin,
+        "visual_muzzle_position": muzzle_marker.global_position,
+        "shot_origin": shot_origin,
         "aim_direction": aim_direction,
         "first_hit": first_hit,
         "block_point": block_point,
         "distance": mouse_distance,
         "is_blocked": is_blocked,
-        "muzzle_blocked": muzzle_blocked,
+        "muzzle_blocked": origin_blocked,
+        "origin_blocked": origin_blocked,
         "state": state,
-        "guide_start": muzzle_position + aim_direction * GUIDE_PROTECTION_LENGTH,
+        "guide_start": shot_origin,
         "guide_end": block_point,
         "guide_visible": guide_visible,
         "guide_range": guide_range,
@@ -188,6 +190,18 @@ func paint_guide(canvas: Node2D) -> void:
     var finish: Vector2 = latest_context.get("guide_end", start)
     var direction: Vector2 = latest_context.get("aim_direction", Vector2.RIGHT)
     var length := start.distance_to(finish)
+    canvas.draw_circle(start, 7.0, Color(0.02, 0.08, 0.13, 0.92))
+    canvas.draw_arc(
+        start,
+        8.5,
+        0.0,
+        TAU,
+        24,
+        Color(0.65, 0.96, 1.0, 0.95),
+        2.0,
+        true
+    )
+    canvas.draw_circle(start, 2.5, Color(1.0, 0.86, 0.3, 0.98))
     if length <= 1.0:
         return
 

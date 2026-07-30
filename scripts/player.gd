@@ -7,10 +7,14 @@ const CombatResolverScript = preload("res://scripts/combat_resolver.gd")
 const WeaponLoadoutScript = preload("res://scripts/weapon_loadout.gd")
 const AimVisualsScript = preload("res://scripts/aim_visuals.gd")
 const DashAfterimagePoolScript = preload("res://scripts/dash_afterimage_pool.gd")
+const InventoryScript = preload("res://scripts/inventory.gd")
 
 signal health_changed(current: int, maximum: int)
 signal movement_status(dash_ready: bool, grip_ratio: float)
 signal weapon_status_changed(status: Dictionary)
+signal inventory_changed(snapshot: Dictionary)
+signal inventory_visibility_changed(is_open: bool)
+signal interaction_prompt_changed(prompt: String, is_visible: bool)
 signal died
 
 @export var max_health := 3
@@ -58,11 +62,16 @@ var aim_visuals
 var dash_afterimage_pool
 var aim_visual_context: Dictionary = {}
 var queued_switch_direction := 0
+var inventory
+var inventory_open := false
+var nearby_interactable: Node
 
 func _ready() -> void:
     health = max_health
     air_jumps_available = max_air_jumps
     hover_remaining = hover_duration
+    inventory = InventoryScript.new()
+    inventory.changed.connect(_on_inventory_changed)
     add_to_group("player")
     collision_layer = 1
     collision_mask = 2 | 4
@@ -84,6 +93,8 @@ func _ready() -> void:
     _load_weapon_library()
     health_changed.emit(health, max_health)
     movement_status.emit(true, 1.0)
+    inventory_changed.emit(inventory.get_snapshot())
+    inventory_visibility_changed.emit(false)
     queue_redraw()
 
 func _create_collision() -> void:
@@ -112,6 +123,14 @@ func _create_camera() -> void:
     add_child(camera)
 
 func _unhandled_input(event: InputEvent) -> void:
+    if event.is_action_pressed("toggle_backpack"):
+        toggle_inventory()
+        get_viewport().set_input_as_handled()
+        return
+    if event.is_action_pressed("interact") and not inventory_open:
+        try_interact()
+        get_viewport().set_input_as_handled()
+        return
     if event.is_action_pressed("reset_level"):
         get_tree().reload_current_scene()
     if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
@@ -132,12 +151,20 @@ func _process(delta: float) -> void:
         and Input.is_action_pressed("shoot")
         and weapon_loadout != null
         and weapon_loadout.can_fire()
+        and not inventory_open
         and GameplayRules.can_act(current_state, "shoot")
     ):
         _shoot()
     queue_redraw()
 
 func _physics_process(delta: float) -> void:
+    if inventory_open:
+        current_state = "inventory"
+        velocity = Vector2.ZERO
+        if dash_afterimage_pool != null:
+            dash_afterimage_pool.interrupt()
+        _emit_status()
+        return
     if dead or not weapon_ready:
         if dash_afterimage_pool != null:
             if dead:
@@ -297,6 +324,72 @@ func apply_wall_pull(
         )
     return true
 
+
+func store_item(item: Dictionary) -> bool:
+    return inventory != null and inventory.add_item(item)
+
+
+func set_nearby_interactable(interactable: Node) -> void:
+    if interactable == null or not is_instance_valid(interactable):
+        return
+    nearby_interactable = interactable
+    var prompt := "E  交互"
+    if interactable.has_method("get_interaction_prompt"):
+        prompt = str(interactable.get_interaction_prompt())
+    interaction_prompt_changed.emit(prompt, true)
+
+
+func clear_nearby_interactable(interactable: Node) -> void:
+    if nearby_interactable != interactable:
+        return
+    nearby_interactable = null
+    interaction_prompt_changed.emit("", false)
+
+
+func try_interact() -> bool:
+    if (
+        inventory_open
+        or nearby_interactable == null
+        or not is_instance_valid(nearby_interactable)
+        or not nearby_interactable.has_method("interact")
+    ):
+        return false
+    var interactable := nearby_interactable
+    var accepted := bool(interactable.interact(self))
+    if accepted:
+        nearby_interactable = null
+        interaction_prompt_changed.emit("", false)
+    return accepted
+
+
+func toggle_inventory() -> void:
+    if dead:
+        return
+    inventory_open = not inventory_open
+    if inventory_open:
+        current_state = "inventory"
+        velocity = Vector2.ZERO
+        Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+    else:
+        current_state = "grounded" if is_on_floor() else "airborne"
+        Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
+    inventory_visibility_changed.emit(inventory_open)
+    if (
+        not inventory_open
+        and nearby_interactable != null
+        and is_instance_valid(nearby_interactable)
+    ):
+        set_nearby_interactable(nearby_interactable)
+
+
+func get_inventory_status() -> Dictionary:
+    return {} if inventory == null else inventory.get_snapshot()
+
+
+func _on_inventory_changed(snapshot: Dictionary) -> void:
+    inventory_changed.emit(snapshot)
+
+
 func refresh_aim_snapshot(mouse_world: Vector2) -> Dictionary:
     if muzzle == null or aim_visuals == null:
         return {}
@@ -305,7 +398,7 @@ func refresh_aim_snapshot(mouse_world: Vector2) -> Dictionary:
         preliminary_direction = Vector2.RIGHT
     if global_position.distance_to(mouse_world) > aim_center_deadzone:
         preliminary_direction = GameplayRules.aim_direction(
-            muzzle.global_position,
+            global_position,
             mouse_world,
             preliminary_direction
         )
@@ -315,6 +408,7 @@ func refresh_aim_snapshot(mouse_world: Vector2) -> Dictionary:
         weapon_ready
         and weapon_loadout != null
         and not weapon_loadout.is_switching()
+        and not inventory_open
         and GameplayRules.can_act(current_state, "shoot")
     )
     aim_visual_context = aim_visuals.update_aim(
@@ -353,6 +447,10 @@ func _shoot() -> void:
         "aim_direction",
         aim_direction
     )
+    var shot_origin: Vector2 = aim_visual_context.get(
+        "shot_origin",
+        global_position
+    )
     var owner_snapshot: Dictionary = combat_resolver.make_owner_snapshot(
         "player",
         "player",
@@ -363,7 +461,7 @@ func _shoot() -> void:
         global_position,
         velocity,
         shot_aim_direction,
-        muzzle.global_transform,
+        Transform2D(shot_aim_direction.angle(), shot_origin),
         Engine.get_physics_frames()
     )
     var shot_context: Dictionary = weapon_loadout.try_create_shot(owner_snapshot)
@@ -405,8 +503,8 @@ func _spawn_projectile(
     var projectile := projectile_script.new()
     get_tree().current_scene.add_child(projectile)
     projectile.global_position = aim_visual_context.get(
-        "muzzle_position",
-        muzzle.global_position
+        "shot_origin",
+        global_position
     )
     projectile.setup_from_shot(
         pellet_context,

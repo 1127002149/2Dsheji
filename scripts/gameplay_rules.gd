@@ -19,7 +19,7 @@ static func falling_damage(speed: float) -> int:
     return 0
 
 static func can_act(state: String, action: String) -> bool:
-    if state in ["hurt", "dead", "respawn"]:
+    if state in ["hurt", "dead", "respawn", "inventory"]:
         return false
     if state == "dash" and action in ["jump", "dash"]:
         return false

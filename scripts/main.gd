@@ -5,6 +5,7 @@ const PlayerScript = preload("res://scripts/player.gd")
 const BreakableScript = preload("res://scripts/breakable.gd")
 const HazardScript = preload("res://scripts/falling_hazard.gd")
 const HUDScript = preload("res://scripts/hud.gd")
+const ItemPickupScript = preload("res://scripts/item_pickup.gd")
 
 var player: CharacterBody2D
 var hud: CanvasLayer
@@ -49,6 +50,17 @@ func _build_interactions() -> void:
     support_b.target_hazard = hazard_b
 
     _add_breakable(Vector2(1068, 755), Vector2(48, 202), "WALL", "BreakableWall")
+    _add_pickup(
+        Vector2(305, 840),
+        {
+            "id": "itm_energy_core",
+            "display_name": "能源核心",
+            "short_name": "芯",
+            "quantity": 1,
+            "description": "为后续机关和武器升级预留的能源物品。",
+            "color": "#FFD84A",
+        }
+    )
 
 func _spawn_player() -> void:
     player = PlayerScript.new()
@@ -95,6 +107,12 @@ func get_prototype_status() -> Dictionary:
         "players": get_tree().get_nodes_in_group("player").size(),
         "breakables": get_tree().get_nodes_in_group("breakable").size(),
         "hazards": get_tree().get_nodes_in_group("hazard").size(),
+        "pickups": get_tree().get_nodes_in_group("item_pickup").size(),
+        "inventory_items": (
+            player.inventory.get_item_count()
+            if is_instance_valid(player) and player.inventory != null
+            else 0
+        ),
         "weapon_ready": weapon_status.get("ready", false),
         "weapon_id": weapon_status.get("weapon_id", ""),
         "weapon_library_version": weapon_status.get("library_version", ""),
@@ -135,6 +153,15 @@ func _add_hazard(position_value: Vector2, size: Vector2, node_name: String) -> N
     hazard.position = position_value
     hazard.configure(size)
     return hazard
+
+
+func _add_pickup(position_value: Vector2, item_data: Dictionary) -> Node:
+    var pickup := ItemPickupScript.new()
+    pickup.name = str(item_data.get("id", "ItemPickup"))
+    pickup.configure(item_data)
+    pickup.position = position_value
+    add_child(pickup)
+    return pickup
 
 func _rectangle_polygon(size: Vector2) -> PackedVector2Array:
     var half := size * 0.5
