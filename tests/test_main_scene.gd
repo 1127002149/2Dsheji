@@ -25,7 +25,8 @@ func _run() -> void:
         expect(get_nodes_in_group("hud").size() == 1, "Scene must contain one HUD")
     if failures.is_empty():
         print("MAIN_SCENE_CONTRACT_OK")
-        quit(0)
+        call_deferred("quit", 0)
+        return
     for failure in failures:
         push_error(failure)
-    quit(1)
+    call_deferred("quit", 1)

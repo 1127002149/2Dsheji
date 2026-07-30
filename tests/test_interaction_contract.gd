@@ -35,7 +35,8 @@ func _run() -> void:
         expect(hazard.release_requested_count == 1, "Hazard release must be idempotent")
     if failures.is_empty():
         print("INTERACTION_CONTRACT_OK")
-        quit(0)
+        call_deferred("quit", 0)
+        return
     for failure in failures:
         push_error(failure)
-    quit(1)
+    call_deferred("quit", 1)

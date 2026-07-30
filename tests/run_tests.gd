@@ -11,6 +11,9 @@ func expect_equal(actual: Variant, expected: Variant, message: String) -> void:
         failures.append("%s (actual=%s expected=%s)" % [message, actual, expected])
 
 func _initialize() -> void:
+    call_deferred("_run")
+
+func _run() -> void:
     var rules = load("res://scripts/gameplay_rules.gd")
     expect_true(rules != null, "GameplayRules script must load")
     if rules != null:
@@ -32,8 +35,8 @@ func _initialize() -> void:
         expect_true(not rules.can_act("dead", "dash"), "dead should block dashing")
     if failures.is_empty():
         print("RULE_TESTS_OK")
-        quit(0)
+        call_deferred("quit", 0)
+        return
     for failure in failures:
         push_error(failure)
-    quit(1)
-
+    call_deferred("quit", 1)

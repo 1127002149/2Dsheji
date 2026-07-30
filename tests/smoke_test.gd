@@ -30,7 +30,8 @@ func _run() -> void:
         expect(not hazards[0].freeze, "Released hazard must become dynamic")
     if failures.is_empty():
         print("SMOKE_TEST_OK")
-        quit(0)
+        call_deferred("quit", 0)
+        return
     for failure in failures:
         push_error(failure)
-    quit(1)
+    call_deferred("quit", 1)
