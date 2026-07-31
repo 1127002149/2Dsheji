@@ -24,7 +24,7 @@ func _run() -> void:
         expect(status.get("hazards", 0) >= 2, "Diagnostic status must report hazards")
         expect(status.get("weapon_ready", false), "Diagnostic status must report a valid weapon library")
         expect(status.get("weapon_id", "") == "wpn_pistol_01", "Diagnostic status must report the equipped weapon ID")
-        expect(status.get("weapon_library_version", "") == "0.7.0", "Diagnostic status must report library version 0.7.0")
+        expect(status.get("weapon_library_version", "") == "0.10.0", "Diagnostic status must report library version 0.10.0")
         expect(status.get("formula_version", "") == "1.0.0", "Diagnostic status must report the unified formula version")
     var hazards := get_nodes_in_group("hazard")
     if not hazards.is_empty():

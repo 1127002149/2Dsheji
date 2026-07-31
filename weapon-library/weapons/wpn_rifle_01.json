@@ -5,15 +5,15 @@
   "display_name": "巡线步枪",
   "tags": ["player", "automatic", "rifle"],
   "role": "全能主武器",
-  "description": "适合移动射击的稳定自动步枪。",
+  "description": "适合移动射击的高速弹丸自动步枪。",
   "advantage": "首发精准，射程、伤害与弹量均衡。",
   "tradeoff": "缺少突出爆发和强控场能力。",
   "fire_mode": "auto",
   "pattern_id": "single",
-  "delivery_type": "hitscan",
+  "delivery_type": "projectile",
   "rpm": 540.0,
-  "speed": 3400.0,
-  "lifetime": 0.14,
+  "speed": 6200.0,
+  "lifetime": 0.095,
   "base_damage": 13.0,
   "magazine_size": 30,
   "reserve_ammo": 120,
@@ -23,5 +23,5 @@
   "spread_degrees": 1.2,
   "structure_damage_multiplier": 1.0,
   "hud_color": "#55E0A3",
-  "traits": ["全能", "移动射击"]
+  "traits": ["高速弹丸", "全能", "移动射击"]
 }

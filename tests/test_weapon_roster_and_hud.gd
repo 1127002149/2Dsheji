@@ -66,8 +66,8 @@ func _run() -> void:
         )
     expect_equal(
         result.get("library_version"),
-        "0.7.0",
-        "The 16-weapon revision must advance the library version",
+        "0.10.0",
+        "The projectile and feedback revision must advance the library version",
     )
     for weapon_id in expected_ids:
         var definition: Dictionary = library.require_weapon(weapon_id)
@@ -107,8 +107,8 @@ func _run() -> void:
         return
     expect_equal(
         player.weapon_loadout.get_equipped_ids(),
-        ["wpn_pistol_01", "wpn_rifle_01", "wpn_shotgun_01"],
-        "Prototype default loadout must follow the document's starting three weapons",
+        ["wpn_pistol_01", "wpn_rifle_01", "wpn_sniper_01"],
+        "Prototype default loadout must be pistol, rifle, and sniper",
     )
     expect_equal(
         player.get_weapon_status().get("library_count"),
@@ -123,7 +123,7 @@ func _run() -> void:
     player.tick_weapon_system(0.60)
     expect_equal(
         player.weapon_definition.get("id"),
-        "wpn_shotgun_01",
+        "wpn_sniper_01",
         "Previous-slot wrap must select slot 3",
     )
     expect(

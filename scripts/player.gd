@@ -8,6 +8,7 @@ const WeaponLoadoutScript = preload("res://scripts/weapon_loadout.gd")
 const AimVisualsScript = preload("res://scripts/aim_visuals.gd")
 const DashAfterimagePoolScript = preload("res://scripts/dash_afterimage_pool.gd")
 const InventoryScript = preload("res://scripts/inventory.gd")
+const WeaponFeedbackScript = preload("res://scripts/weapon_feedback.gd")
 
 signal health_changed(current: int, maximum: int)
 signal movement_status(dash_ready: bool, grip_ratio: float)
@@ -65,6 +66,8 @@ var queued_switch_direction := 0
 var inventory
 var inventory_open := false
 var nearby_interactable: Node
+var camera: Camera2D
+var weapon_feedback
 
 func _ready() -> void:
     health = max_health
@@ -77,6 +80,10 @@ func _ready() -> void:
     collision_mask = 2 | 4
     _create_collision()
     _create_camera()
+    weapon_feedback = WeaponFeedbackScript.new()
+    weapon_feedback.name = "WeaponFeedback"
+    add_child(weapon_feedback)
+    weapon_feedback.configure(camera)
     muzzle = Marker2D.new()
     muzzle.name = "Muzzle"
     muzzle.position = Vector2(28, -4)
@@ -109,9 +116,10 @@ func _create_collision() -> void:
     add_child(shape_node)
 
 func _create_camera() -> void:
-    if get_node_or_null("Camera2D") != null:
+    camera = get_node_or_null("Camera2D") as Camera2D
+    if camera != null:
         return
-    var camera := Camera2D.new()
+    camera = Camera2D.new()
     camera.name = "Camera2D"
     camera.position = Vector2(155, -55)
     camera.position_smoothing_enabled = true
@@ -522,6 +530,8 @@ func _shoot() -> void:
     if shot_context.is_empty():
         weapon_status_changed.emit(get_weapon_status())
         return
+    if weapon_feedback != null:
+        weapon_feedback.trigger_weapon(weapon_definition)
     var pellet_count := int(weapon_definition.get("pellet_count", 1))
     var spread_radians := deg_to_rad(
         float(weapon_definition.get("spread_degrees", 0.0))
@@ -581,7 +591,7 @@ func _load_weapon_library() -> void:
     weapon_loadout = WeaponLoadoutScript.new()
     weapon_loadout.configure(
         weapon_library,
-        ["wpn_pistol_01", "wpn_rifle_01", "wpn_shotgun_01"],
+        ["wpn_pistol_01", "wpn_rifle_01", "wpn_sniper_01"],
         "player"
     )
     _sync_active_weapon()
@@ -686,6 +696,8 @@ func _die() -> void:
     current_state = "dead"
     if dash_afterimage_pool != null:
         dash_afterimage_pool.clear_all()
+    if weapon_feedback != null:
+        weapon_feedback.clear()
     died.emit()
     await get_tree().create_timer(0.6).timeout
     if is_inside_tree() and get_tree().current_scene != null:

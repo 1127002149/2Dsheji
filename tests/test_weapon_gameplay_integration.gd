@@ -29,13 +29,13 @@ func _run() -> void:
     expect(player.weapon_ready, "Player must block gameplay until the weapon library is valid")
     expect_equal(player.weapon_definition.get("id"), "wpn_pistol_01", "Player must equip the registered prototype pistol")
     var status: Dictionary = player.get_weapon_status()
-    expect_equal(status.get("library_version"), "0.7.0", "Weapon diagnostic status must expose the loaded library version")
+    expect_equal(status.get("library_version"), "0.10.0", "Weapon diagnostic status must expose the loaded library version")
     expect_equal(status.get("formula_version"), "1.0.0", "Weapon diagnostic status must expose the formula version")
     var hud = hud_script.new()
     scene.add_child(hud)
     await process_frame
     hud.bind_player(player)
-    expect_equal(hud.weapon_label.text, "武器库 16 把  |  v0.7.0", "HUD must show the active data-driven library")
+    expect_equal(hud.weapon_label.text, "武器库 16 把  |  v0.10.0", "HUD must show the active data-driven library")
 
     player._shoot()
     await process_frame
@@ -134,10 +134,11 @@ func _run() -> void:
         player.weapon_library.require_weapon("wpn_pistol_01"),
         player
     )
-    await physics_frame
+    for frame_index in range(3):
+        await physics_frame
     expect(
         hitscan_target.durability < 30,
-        "Hitscan delivery must resolve across its guide range on the first physics frame",
+        "The revised high-speed pistol projectile must reach a nearby target within three physics frames",
     )
 
     _finish()

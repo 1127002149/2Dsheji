@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "library_version": "0.7.0",
+  "library_version": "0.10.0",
   "formula_version": "1.0.0",
   "templates": [
     "res://weapon-library/templates/weapon_base.json"

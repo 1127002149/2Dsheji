@@ -2,21 +2,25 @@ class_name PushableBody
 extends RigidBody2D
 
 @export var block_size := Vector2(64.0, 64.0)
-@export var ground_push_force := 260.0
+@export var ground_push_force := 1100.0
 @export var airborne_push_multiplier := 0.30
 @export var max_horizontal_speed := 300.0
-@export var minimum_push_speed := 55.0
+@export var minimum_push_speed := 42.0
 
 
 func _ready() -> void:
     add_to_group("pushable_rigidbody")
     collision_layer = 4
     collision_mask = 1 | 2 | 4
-    mass = 3.0
-    gravity_scale = 1.0
-    linear_damp = 1.8
-    angular_damp = 8.0
-    lock_rotation = true
+    mass = 5.5
+    gravity_scale = 1.25
+    linear_damp = 1.35
+    angular_damp = 2.2
+    lock_rotation = false
+    var material := PhysicsMaterial.new()
+    material.friction = 0.45
+    material.bounce = 0.02
+    physics_material_override = material
     contact_monitor = true
     max_contacts_reported = 8
     _ensure_shape()
@@ -53,6 +57,7 @@ func receive_character_push(
         ground_push_force
         * strength_multiplier
         * speed_influence
+        / mass
         / physics_rate
     )
     var next_speed := clampf(

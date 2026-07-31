@@ -5,15 +5,15 @@
   "display_name": "裂轨手枪",
   "tags": ["player", "basic", "sidearm"],
   "role": "起始副武器",
-  "description": "稳定的半自动保底武器，弹匣耗尽后可从无限备弹装填。",
+  "description": "稳定的半自动高速弹丸手枪，弹匣耗尽后可从无限备弹装填。",
   "advantage": "无散布、无限备弹，任何配装都不会彻底断档。",
   "tradeoff": "结构伤害普通，爆发和控场能力有限。",
   "fire_mode": "semi",
   "pattern_id": "single",
-  "delivery_type": "hitscan",
+  "delivery_type": "projectile",
   "rpm": 240.0,
-  "speed": 3000.0,
-  "lifetime": 0.15,
+  "speed": 5200.0,
+  "lifetime": 0.11,
   "base_damage": 18.0,
   "magazine_size": 12,
   "reserve_ammo": -1,
@@ -23,5 +23,5 @@
   "spread_degrees": 0.0,
   "structure_damage_multiplier": 1.0,
   "hud_color": "#65D9FF",
-  "traits": ["稳定", "无限备弹"]
+  "traits": ["高速弹丸", "稳定", "无限备弹"]
 }
