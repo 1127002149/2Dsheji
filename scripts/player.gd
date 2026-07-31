@@ -76,6 +76,7 @@ func _ready() -> void:
     inventory = InventoryScript.new()
     inventory.changed.connect(_on_inventory_changed)
     add_to_group("player")
+    z_index = 10
     collision_layer = 1
     collision_mask = 2 | 4
     _create_collision()
@@ -95,7 +96,7 @@ func _ready() -> void:
     dash_afterimage_pool = DashAfterimagePoolScript.new()
     dash_afterimage_pool.name = "DashAfterimagePool"
     add_child(dash_afterimage_pool)
-    dash_afterimage_pool.configure(8, 6, 0.045, 35.0, 0.22)
+    dash_afterimage_pool.configure(8, 8, 0.025, 20.0, 0.30)
     Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
     _load_weapon_library()
     health_changed.emit(health, max_health)

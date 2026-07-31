@@ -18,6 +18,8 @@ var projectile_color := Color(1.0, 0.92, 0.45)
 
 const WORLD_GRAVITY := 1700.0
 const HITSCAN_TRACER_LIFETIME := 0.045
+const PROJECTILE_LIFETIME_MULTIPLIER := 2.0
+const PROJECTILE_VISUAL_SCALE := 3.0
 
 func setup_from_shot(
     new_shot_context: Dictionary,
@@ -65,7 +67,10 @@ func _physics_process(delta: float) -> void:
         return
     global_position = finish
     age += delta
-    if age >= float(weapon_definition.get("lifetime", 0.0)):
+    if age >= (
+        float(weapon_definition.get("lifetime", 0.0))
+        * PROJECTILE_LIFETIME_MULTIPLIER
+    ):
         queue_free()
 
 
@@ -99,6 +104,16 @@ func _raycast(start: Vector2, finish: Vector2) -> Dictionary:
 
 func get_motion_velocity() -> Vector2:
     return motion_velocity
+
+
+func get_visual_metrics() -> Dictionary:
+    var metrics := {
+        "radius": 5.0 * PROJECTILE_VISUAL_SCALE,
+        "trail_length": 12.0 * PROJECTILE_VISUAL_SCALE,
+        "trail_width": 3.0 * PROJECTILE_VISUAL_SCALE,
+    }
+    metrics.make_read_only()
+    return metrics
 
 func resolve_hit(target: Object, hit_position: Vector2) -> bool:
     if combat_resolver == null:
@@ -155,11 +170,16 @@ func _draw() -> void:
             )
             draw_circle(trace_endpoint, 3.0, projectile_color)
         return
+    var metrics := get_visual_metrics()
     draw_line(
-        Vector2(-12, 0),
+        Vector2(-float(metrics["trail_length"]), 0),
         Vector2.ZERO,
         Color(projectile_color, 0.55),
-        3.0
+        float(metrics["trail_width"])
     )
-    draw_circle(Vector2.ZERO, 5.0, projectile_color.lightened(0.28))
+    draw_circle(
+        Vector2.ZERO,
+        float(metrics["radius"]),
+        projectile_color.lightened(0.28)
+    )
 

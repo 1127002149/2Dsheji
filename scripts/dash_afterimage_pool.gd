@@ -10,7 +10,7 @@ class DashGhost:
     var remaining := 0.0
     var facing := 1
     var aim_direction := Vector2.RIGHT
-    var initial_alpha := 0.44
+    var initial_alpha := 0.62
 
     func capture(
         world_position: Vector2,
@@ -55,12 +55,12 @@ class DashGhost:
             return
         var life_ratio := clampf(remaining / maxf(lifetime, 0.001), 0.0, 1.0)
         var alpha := initial_alpha * life_ratio * life_ratio
-        var body_color := Color(0.18, 0.48, 1.0, alpha)
+        var body_color := Color(0.14, 0.62, 1.0, alpha)
         draw_line(
             Vector2(-float(facing) * 20.0, -2.0),
             Vector2(-float(facing) * 31.0, -2.0),
-            Color(0.3, 0.75, 1.0, alpha * 0.55),
-            2.0,
+            Color(0.4, 0.9, 1.0, alpha * 0.72),
+            3.0,
             true,
         )
         draw_rect(Rect2(-17, -23, 34, 46), body_color, true)
@@ -68,8 +68,8 @@ class DashGhost:
         draw_line(
             Vector2(0, -5),
             aim_direction * 30.0,
-            Color(0.58, 0.78, 1.0, alpha * 0.68),
-            4.0,
+            Color(0.64, 0.92, 1.0, alpha * 0.82),
+            5.0,
             true,
         )
 
@@ -88,7 +88,7 @@ var ghosts: Array[DashGhost] = []
 func _ready() -> void:
     set_as_top_level(true)
     global_transform = Transform2D.IDENTITY
-    z_index = -2
+    z_index = 9
     if ghosts.is_empty():
         _create_pool()
 
