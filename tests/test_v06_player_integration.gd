@@ -89,7 +89,7 @@ func _run() -> void:
         "Mouse near the player center must retain the last aim without frame-to-frame facing jitter",
     )
 
-    var muzzle_block := _make_block(Vector2(115.0, 100.0), Vector2(8.0, 80.0))
+    var muzzle_block := _make_block(Vector2(135.0, 96.0), Vector2(8.0, 80.0))
     world.add_child(muzzle_block)
     await physics_frame
     await physics_frame
@@ -119,6 +119,15 @@ func _run() -> void:
         "Removing the muzzle obstruction must restore a valid firing snapshot",
     )
     player._shoot()
+    var spawned_projectiles := get_nodes_in_group("projectile")
+    if spawned_projectiles.size() == shots_before + 1:
+        var spawned_projectile: Node2D = spawned_projectiles[-1]
+        expect(
+            spawned_projectile.global_position.distance_to(
+                player.muzzle.global_position
+            ) <= 0.01,
+            "The live projectile must spawn at the gun muzzle world position",
+        )
     await process_frame
     expect(
         get_nodes_in_group("projectile").size() == shots_before + 1,

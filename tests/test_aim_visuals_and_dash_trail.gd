@@ -78,16 +78,51 @@ func _test_aim_visuals(aim_visuals_script: Script) -> void:
     )
     expect_close(
         blocked.get("guide_start", Vector2.ONE),
-        owner.global_position,
+        muzzle.global_position,
         0.01,
-        "Gun guide and its origin marker must begin at the character center",
+        "Gun guide and its origin marker must begin at the muzzle",
     )
     expect_close(
         blocked.get("shot_origin", Vector2.ONE),
-        owner.global_position,
+        muzzle.global_position,
         0.01,
-        "The firing snapshot must share the character-centered guide origin",
+        "The firing snapshot must share the muzzle-based guide origin",
     )
+    expect(
+        visuals.has_method("build_guide_gradient"),
+        "Aim visuals must expose the gradient geometry used by the rendered guide",
+    )
+    if visuals.has_method("build_guide_gradient"):
+        var gradient: Dictionary = visuals.build_guide_gradient(
+            blocked.get("guide_start", Vector2.ZERO),
+            blocked.get("guide_end", Vector2.ZERO),
+            4.0,
+            1.5,
+        )
+        var points: PackedVector2Array = gradient.get("points", PackedVector2Array())
+        var colors: PackedColorArray = gradient.get("colors", PackedColorArray())
+        expect(
+            points.size() == 4 and colors.size() == 4,
+            "Guide gradient must provide one color for each tapered corridor vertex",
+        )
+        if points.size() == 4 and colors.size() == 4:
+            expect(
+                absf(points[0].distance_to(points[3]) - 4.0) <= 0.01,
+                "Guide width at the muzzle must equal the configured near width",
+            )
+            expect(
+                absf(points[1].distance_to(points[2]) - 6.0) <= 0.01,
+                "Guide far width must increase by exactly 50 percent",
+            )
+            expect(
+                is_equal_approx(colors[0].a, 1.0)
+                and is_equal_approx(colors[3].a, 1.0),
+                "Guide vertices beside the muzzle must have 100 percent opacity",
+            )
+            expect(
+                is_zero_approx(colors[1].a) and is_zero_approx(colors[2].a),
+                "Guide far-end vertices must fade completely to zero opacity",
+            )
     expect(blocked.get("state") == "Blocked", "Terrain must select the Blocked crosshair shape")
     expect(bool(blocked.get("is_blocked", false)), "Terrain hit must be marked as blocked")
     expect_close(
@@ -156,8 +191,8 @@ func _test_aim_visuals(aim_visuals_script: Script) -> void:
         "Mouse at the muzzle must keep the last valid direction without zero-vector jitter",
     )
 
-    var center_wall := _make_block(Vector2(15.0, 0.0), Vector2(8.0, 80.0))
-    world.add_child(center_wall)
+    var muzzle_wall := _make_block(Vector2(35.0, 0.0), Vector2(8.0, 80.0))
+    world.add_child(muzzle_wall)
     await physics_frame
     await physics_frame
     var center_blocked: Dictionary = visuals.update_aim(
@@ -167,11 +202,11 @@ func _test_aim_visuals(aim_visuals_script: Script) -> void:
     )
     expect(
         center_blocked.get("state") == "Blocked",
-        "A wall immediately beside the character center must block the guide",
+        "A wall immediately beyond the muzzle must block the guide",
     )
     expect(
         bool(center_blocked.get("guide_visible", false)),
-        "A character-centered guide must keep its short blocked segment visible",
+        "A muzzle-based guide must keep its short blocked segment visible",
     )
 
     world.queue_free()

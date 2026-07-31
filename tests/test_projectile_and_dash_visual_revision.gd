@@ -75,15 +75,21 @@ func _run() -> void:
         var metrics: Dictionary = projectile.get_visual_metrics()
         expect_close(
             float(metrics.get("radius", 0.0)),
-            15.0,
+            7.5,
             0.001,
-            "Projectile radius must be three times the original five pixels",
+            "Projectile radius must be 50 percent of the v0.11 radius",
         )
         expect_close(
             float(metrics.get("trail_length", 0.0)),
-            36.0,
+            18.0,
             0.001,
-            "Projectile trail must scale with the +200 percent body size",
+            "Projectile trail must be 50 percent of the v0.11 trail length",
+        )
+        expect_close(
+            float(metrics.get("trail_width", 0.0)),
+            4.5,
+            0.001,
+            "Projectile trail width must be 50 percent of the v0.11 width",
         )
 
     var player = player_script.new()

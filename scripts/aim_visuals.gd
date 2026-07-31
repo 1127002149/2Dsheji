@@ -27,6 +27,10 @@ const ZERO_AIM_EPSILON := 0.001
 const OWNER_AIM_DEADZONE := 32.0
 const MAX_GUIDE_RANGE := 450.0
 const ORIGIN_BLOCK_DISTANCE := 18.0
+const GUIDE_NEAR_WIDTH := 4.0
+const GUIDE_FAR_WIDTH_SCALE := 1.5
+const GUIDE_NEAR_COLOR := Color(0.65, 0.96, 1.0, 1.0)
+const GUIDE_FAR_COLOR := Color(0.65, 0.96, 1.0, 0.0)
 
 var owner_body: CollisionObject2D
 var muzzle_marker: Node2D
@@ -84,7 +88,7 @@ func update_aim(
         return latest_context
 
     event_sequence += 1
-    var shot_origin := owner_body.global_position
+    var shot_origin := muzzle_marker.global_position
     var raw_direction := mouse_world - shot_origin
     var use_fallback := (
         raw_direction.length_squared() <= ZERO_AIM_EPSILON
@@ -176,6 +180,40 @@ func is_muzzle_blocked() -> bool:
     return bool(latest_context.get("muzzle_blocked", false))
 
 
+func build_guide_gradient(
+    start: Vector2,
+    finish: Vector2,
+    near_width: float = GUIDE_NEAR_WIDTH,
+    far_width_scale: float = GUIDE_FAR_WIDTH_SCALE
+) -> Dictionary:
+    var direction := start.direction_to(finish)
+    if direction.length_squared() <= ZERO_AIM_EPSILON:
+        direction = Vector2.RIGHT
+    var normal := direction.orthogonal()
+    var near_half_width := maxf(near_width, 0.0) * 0.5
+    var far_half_width := near_half_width * maxf(far_width_scale, 0.0)
+    var geometry := {
+        "points": PackedVector2Array(
+            [
+                start + normal * near_half_width,
+                finish + normal * far_half_width,
+                finish - normal * far_half_width,
+                start - normal * near_half_width,
+            ]
+        ),
+        "colors": PackedColorArray(
+            [
+                GUIDE_NEAR_COLOR,
+                GUIDE_FAR_COLOR,
+                GUIDE_FAR_COLOR,
+                GUIDE_NEAR_COLOR,
+            ]
+        ),
+    }
+    geometry.make_read_only()
+    return geometry
+
+
 func _queue_visual_redraw() -> void:
     if guide_painter != null:
         guide_painter.queue_redraw()
@@ -206,30 +244,15 @@ func paint_guide(canvas: Node2D) -> void:
         return
 
     var normal := direction.orthogonal()
-    var end_half_width := clampf(length * 0.012, 4.0, 11.0)
-    var corridor := PackedVector2Array(
-        [
-            start + normal * 2.0,
-            finish + normal * end_half_width,
-            finish - normal * end_half_width,
-            start - normal * 2.0,
-        ]
+    var gradient := build_guide_gradient(
+        start,
+        finish,
+        GUIDE_NEAR_WIDTH,
+        GUIDE_FAR_WIDTH_SCALE,
     )
-    canvas.draw_colored_polygon(corridor, Color(0.35, 0.9, 1.0, 0.12))
-    canvas.draw_line(start, finish, Color(0.65, 0.96, 1.0, 0.56), 1.6, true)
-    canvas.draw_line(
-        start + normal * 2.0,
-        finish + normal * end_half_width,
-        Color(0.42, 0.88, 1.0, 0.28),
-        1.0,
-        true,
-    )
-    canvas.draw_line(
-        start - normal * 2.0,
-        finish - normal * end_half_width,
-        Color(0.42, 0.88, 1.0, 0.28),
-        1.0,
-        true,
+    canvas.draw_polygon(
+        gradient.get("points", PackedVector2Array()),
+        gradient.get("colors", PackedColorArray()),
     )
 
     if bool(latest_context.get("is_blocked", false)):

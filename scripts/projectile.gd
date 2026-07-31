@@ -19,7 +19,7 @@ var projectile_color := Color(1.0, 0.92, 0.45)
 const WORLD_GRAVITY := 1700.0
 const HITSCAN_TRACER_LIFETIME := 0.045
 const PROJECTILE_LIFETIME_MULTIPLIER := 2.0
-const PROJECTILE_VISUAL_SCALE := 3.0
+const PROJECTILE_VISUAL_SCALE := 1.5
 
 func setup_from_shot(
     new_shot_context: Dictionary,
