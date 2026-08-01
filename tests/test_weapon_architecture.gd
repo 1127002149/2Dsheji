@@ -37,7 +37,7 @@ func _run() -> void:
     expect_equal(pistol.get("display_name"), "裂轨手枪", "Prototype pistol must use the document-defined display name")
     expect_equal(pistol.get("shot_interval"), 0.25, "240 RPM must compile to a 0.25 second shot interval")
     expect_equal(pistol.get("delivery_type"), "projectile", "Prototype pistol must use the revised high-speed projectile delivery")
-    expect_equal(pistol.get("base_damage"), 18.0, "Prototype pistol must compile its v0.7 base damage")
+    expect_equal(pistol.get("base_damage"), 2.0, "Pistol must compile its revised base damage")
     expect(library.has_method("compute_content_hash"), "Weapon library must hash manifest, templates, and weapon records")
     if library.has_method("compute_content_hash"):
         var hash_template: Dictionary = library.get_template_source("template_weapon_base")

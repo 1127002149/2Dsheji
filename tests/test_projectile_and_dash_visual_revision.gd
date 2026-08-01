@@ -73,23 +73,21 @@ func _run() -> void:
     )
     if projectile.has_method("get_visual_metrics"):
         var metrics: Dictionary = projectile.get_visual_metrics()
-        expect_close(
-            float(metrics.get("radius", 0.0)),
-            7.5,
-            0.001,
-            "Projectile radius must be 50 percent of the v0.11 radius",
+        expect(
+            metrics.get("shape") == "line",
+            "Projectile visual must be a linear tracer",
         )
         expect_close(
-            float(metrics.get("trail_length", 0.0)),
-            18.0,
+            float(metrics.get("line_length", 0.0)),
+            34.0,
             0.001,
-            "Projectile trail must be 50 percent of the v0.11 trail length",
+            "Linear projectile must keep a stable 34-pixel length",
         )
         expect_close(
-            float(metrics.get("trail_width", 0.0)),
-            4.5,
+            float(metrics.get("line_width", 0.0)),
+            3.0,
             0.001,
-            "Projectile trail width must be 50 percent of the v0.11 width",
+            "Linear projectile must keep a stable three-pixel core",
         )
 
     var player = player_script.new()

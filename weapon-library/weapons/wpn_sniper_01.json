@@ -3,7 +3,11 @@
   "template_id": "template_weapon_base",
   "schema_version": 1,
   "display_name": "静默猎针",
-  "tags": ["player", "sniper", "charge"],
+  "tags": [
+    "player",
+    "sniper",
+    "charge"
+  ],
   "role": "超远单发",
   "description": "发射超高速实体弹丸的高伤害精确狙击枪。",
   "advantage": "完整蓄力可提供极高单发伤害。",
@@ -12,16 +16,22 @@
   "pattern_id": "single",
   "delivery_type": "projectile",
   "rpm": 55.0,
-  "speed": 8500.0,
-  "lifetime": 0.08,
-  "base_damage": 85.0,
+  "speed": 10500.0,
+  "lifetime": 0.2,
+  "base_damage": 6.0,
   "magazine_size": 4,
-  "reserve_ammo": 20,
+  "reserve_ammo": -1,
   "reload_time": 1.8,
-  "guide_range": 450.0,
+  "guide_range": 3400.0,
   "switch_time": 0.35,
   "spread_degrees": 0.0,
   "structure_damage_multiplier": 1.1,
   "hud_color": "#D9E9FF",
-  "traits": ["超高速弹丸", "重后坐", "高弱点伤害"]
+  "traits": [
+    "超高速弹丸",
+    "重后坐",
+    "高弱点伤害"
+  ],
+  "fire_sound": "res://assets/audio/sfx_sniper_fire.mp3",
+  "reload_sound": "res://assets/audio/sfx_sniper_reload.mp3"
 }

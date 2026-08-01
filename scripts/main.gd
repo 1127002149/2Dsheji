@@ -7,6 +7,11 @@ const HazardScript = preload("res://scripts/falling_hazard.gd")
 const HUDScript = preload("res://scripts/hud.gd")
 const ItemPickupScript = preload("res://scripts/item_pickup.gd")
 const PushableBodyScript = preload("res://scripts/pushable_body.gd")
+const TargetDummyScript = preload("res://scripts/target_dummy.gd")
+const EnemyScript = preload("res://scripts/enemy.gd")
+
+const WORLD_WIDTH := 3200.0
+const WORLD_HEIGHT := 900.0
 
 var player: CharacterBody2D
 var hud: CanvasLayer
@@ -15,23 +20,25 @@ var victory := false
 func _ready() -> void:
     _build_terrain()
     _build_interactions()
+    _build_target_dummies()
     _spawn_player()
+    _spawn_enemies()
     _build_exit()
     _build_hud()
     queue_redraw()
 
 func _draw() -> void:
-    draw_rect(Rect2(0, 0, 1600, 900), Color(0.35, 0.36, 0.39), true)
-    for x in range(0, 1601, 80):
-        draw_line(Vector2(x, 0), Vector2(x, 900), Color(1, 1, 1, 0.025), 1.0)
-    for y in range(0, 901, 80):
-        draw_line(Vector2(0, y), Vector2(1600, y), Color(1, 1, 1, 0.025), 1.0)
+    draw_rect(Rect2(0, 0, WORLD_WIDTH, WORLD_HEIGHT), Color(0.35, 0.36, 0.39), true)
+    for x in range(0, int(WORLD_WIDTH) + 1, 80):
+        draw_line(Vector2(x, 0), Vector2(x, WORLD_HEIGHT), Color(1, 1, 1, 0.025), 1.0)
+    for y in range(0, int(WORLD_HEIGHT) + 1, 80):
+        draw_line(Vector2(0, y), Vector2(WORLD_WIDTH, y), Color(1, 1, 1, 0.025), 1.0)
 
 func _build_terrain() -> void:
-    _add_terrain(Vector2(800, 878), Vector2(1600, 44))
+    _add_terrain(Vector2(WORLD_WIDTH * 0.5, 878), Vector2(WORLD_WIDTH, 44))
     _add_terrain(Vector2(22, 450), Vector2(44, 900))
-    _add_terrain(Vector2(1578, 450), Vector2(44, 900))
-    _add_terrain(Vector2(800, 22), Vector2(1600, 44))
+    _add_terrain(Vector2(WORLD_WIDTH - 22, 450), Vector2(44, 900))
+    _add_terrain(Vector2(WORLD_WIDTH * 0.5, 22), Vector2(WORLD_WIDTH, 44))
     _add_terrain(Vector2(210, 672), Vector2(330, 42))
     _add_terrain(Vector2(540, 808), Vector2(290, 42))
     _add_terrain(Vector2(655, 730), Vector2(44, 296))
@@ -40,6 +47,11 @@ func _build_terrain() -> void:
     _add_terrain(Vector2(1398, 474), Vector2(320, 44))
     _add_terrain(Vector2(1398, 245), Vector2(320, 44))
     _add_terrain(Vector2(1518, 742), Vector2(120, 40))
+    _add_terrain(Vector2(1840, 742), Vector2(310, 42))
+    _add_terrain(Vector2(2180, 620), Vector2(360, 42))
+    _add_terrain(Vector2(2540, 500), Vector2(320, 42))
+    _add_terrain(Vector2(2910, 690), Vector2(330, 42))
+    _add_terrain(Vector2(2780, 308), Vector2(430, 42))
 
 func _build_interactions() -> void:
     _add_pushable(
@@ -68,11 +80,20 @@ func _build_interactions() -> void:
         }
     )
 
+func _build_target_dummies() -> void:
+    _add_target_dummy(Vector2(2080, 520), Vector2(120, 160), "TargetLarge", 8)
+    _add_target_dummy(Vector2(2480, 410), Vector2(82, 118), "TargetMedium", 5)
+    _add_target_dummy(Vector2(2915, 596), Vector2(48, 78), "TargetSmall", 3)
+
 func _spawn_player() -> void:
     player = PlayerScript.new()
     player.name = "Player"
     add_child(player)
     player.global_position = Vector2(145, 820)
+
+func _spawn_enemies() -> void:
+    _add_enemy(Vector2(1720, 824), "EnemyA", 150.0)
+    _add_enemy(Vector2(2380, 824), "EnemyB", 180.0)
 
 func _build_hud() -> void:
     hud = HUDScript.new()
@@ -86,7 +107,7 @@ func _build_exit() -> void:
     exit_area.add_to_group("exit")
     exit_area.collision_layer = 0
     exit_area.collision_mask = 1
-    exit_area.position = Vector2(1465, 375)
+    exit_area.position = Vector2(3065, 375)
     var collision := CollisionShape2D.new()
     var shape := RectangleShape2D.new()
     shape.size = Vector2(92, 150)
@@ -126,6 +147,10 @@ func get_prototype_status() -> Dictionary:
         "weapon_id": weapon_status.get("weapon_id", ""),
         "weapon_library_version": weapon_status.get("library_version", ""),
         "formula_version": weapon_status.get("formula_version", ""),
+        "world_width": WORLD_WIDTH,
+        "world_height": WORLD_HEIGHT,
+        "target_dummies": get_tree().get_nodes_in_group("target_dummy").size(),
+        "enemies": get_tree().get_nodes_in_group("enemy").size(),
         "victory": victory
     }
 
@@ -184,6 +209,31 @@ func _add_pickup(position_value: Vector2, item_data: Dictionary) -> Node:
     pickup.position = position_value
     add_child(pickup)
     return pickup
+
+func _add_target_dummy(
+    position_value: Vector2,
+    size: Vector2,
+    node_name: String,
+    health_value: int
+) -> Node:
+    var target := TargetDummyScript.new()
+    target.name = node_name
+    target.position = position_value
+    target.configure(size, node_name, health_value)
+    add_child(target)
+    return target
+
+func _add_enemy(
+    position_value: Vector2,
+    node_name: String,
+    patrol_half_width: float
+) -> Node:
+    var enemy := EnemyScript.new()
+    enemy.name = node_name
+    enemy.position = position_value
+    enemy.configure(patrol_half_width)
+    add_child(enemy)
+    return enemy
 
 func _rectangle_polygon(size: Vector2) -> PackedVector2Array:
     var half := size * 0.5

@@ -3,6 +3,7 @@ extends RefCounted
 
 const SUPPORTED_SCHEMA_VERSION := 1
 const DEFAULT_MANIFEST_PATH := "res://weapon-library/manifest.json"
+const MAX_GUIDE_RANGE := 3400.0
 
 const TEMPLATE_FIELDS := [
     "id",
@@ -42,7 +43,10 @@ const TEMPLATE_FIELDS := [
     "switch_time",
     "spread_degrees",
     "structure_damage_multiplier",
+    "camera_shake_multiplier",
     "hud_color",
+    "fire_sound",
+    "reload_sound",
     "traits"
 ]
 const WEAPON_FIELDS := [
@@ -84,7 +88,10 @@ const WEAPON_FIELDS := [
     "switch_time",
     "spread_degrees",
     "structure_damage_multiplier",
+    "camera_shake_multiplier",
     "hud_color",
+    "fire_sound",
+    "reload_sound",
     "traits"
 ]
 const MANIFEST_FIELDS := [
@@ -327,8 +334,13 @@ func _validate_runtime_fields(
             errors.append("%s.ammo_cost must be greater than zero" % prefix)
     if not optional or record.has("guide_range"):
         var range_value := float(record.get("guide_range", 0.0))
-        if range_value <= 0.0 or range_value > 450.0:
-            errors.append("%s.guide_range must be between 1 and 450" % prefix)
+        if range_value <= 0.0 or range_value > MAX_GUIDE_RANGE:
+            errors.append(
+                "%s.guide_range must be between 1 and %s" % [
+                    prefix,
+                    MAX_GUIDE_RANGE,
+                ]
+            )
     if not optional or record.has("switch_time"):
         var switch_value := float(record.get("switch_time", 0.0))
         if switch_value < 0.05 or switch_value > 0.55:
@@ -341,6 +353,12 @@ func _validate_runtime_fields(
         if float(record.get("structure_damage_multiplier", 0.0)) <= 0.0:
             errors.append(
                 "%s.structure_damage_multiplier must be greater than zero" % prefix
+            )
+    if not optional or record.has("camera_shake_multiplier"):
+        var shake_multiplier := float(record.get("camera_shake_multiplier", -1.0))
+        if shake_multiplier < 0.0 or shake_multiplier > 2.0:
+            errors.append(
+                "%s.camera_shake_multiplier must be between 0 and 2" % prefix
             )
     if not optional or record.has("hud_color"):
         var color_text := str(record.get("hud_color", ""))

@@ -3,7 +3,11 @@
   "template_id": "template_weapon_base",
   "schema_version": 1,
   "display_name": "巡线步枪",
-  "tags": ["player", "automatic", "rifle"],
+  "tags": [
+    "player",
+    "automatic",
+    "rifle"
+  ],
   "role": "全能主武器",
   "description": "适合移动射击的高速弹丸自动步枪。",
   "advantage": "首发精准，射程、伤害与弹量均衡。",
@@ -12,16 +16,22 @@
   "pattern_id": "single",
   "delivery_type": "projectile",
   "rpm": 540.0,
-  "speed": 6200.0,
-  "lifetime": 0.095,
-  "base_damage": 13.0,
+  "speed": 7600.0,
+  "lifetime": 0.27,
+  "base_damage": 1.0,
   "magazine_size": 30,
-  "reserve_ammo": 120,
+  "reserve_ammo": -1,
   "reload_time": 1.25,
-  "guide_range": 450.0,
+  "guide_range": 3400.0,
   "switch_time": 0.2,
   "spread_degrees": 1.2,
   "structure_damage_multiplier": 1.0,
   "hud_color": "#55E0A3",
-  "traits": ["高速弹丸", "全能", "移动射击"]
+  "traits": [
+    "高速弹丸",
+    "全能",
+    "移动射击"
+  ],
+  "fire_sound": "res://assets/audio/sfx_rifle_fire.mp3",
+  "reload_sound": "res://assets/audio/sfx_rifle_reload.mp3"
 }

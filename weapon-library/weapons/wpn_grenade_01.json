@@ -3,7 +3,11 @@
   "template_id": "template_weapon_base",
   "schema_version": 1,
   "display_name": "抛物榴弹器",
-  "tags": ["player", "projectile", "explosive"],
+  "tags": [
+    "player",
+    "projectile",
+    "explosive"
+  ],
   "role": "掩体后爆破",
   "description": "受重力影响的抛物爆破弹。",
   "advantage": "可越过掩体并造成高结构伤害。",
@@ -14,15 +18,18 @@
   "rpm": 50.0,
   "speed": 760.0,
   "gravity_scale": 0.85,
-  "lifetime": 2.0,
+  "lifetime": 2.286842105263158,
   "base_damage": 70.0,
   "magazine_size": 3,
-  "reserve_ammo": 18,
+  "reserve_ammo": -1,
   "reload_time": 1.65,
-  "guide_range": 380.0,
+  "guide_range": 3400.0,
   "switch_time": 0.3,
   "spread_degrees": 1.0,
   "structure_damage_multiplier": 1.6,
   "hud_color": "#FF9F43",
-  "traits": ["抛物线", "爆破"]
+  "traits": [
+    "抛物线",
+    "爆破"
+  ]
 }

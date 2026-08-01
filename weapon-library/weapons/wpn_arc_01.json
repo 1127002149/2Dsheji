@@ -3,7 +3,11 @@
   "template_id": "template_weapon_base",
   "schema_version": 1,
   "display_name": "链弧发射器",
-  "tags": ["player", "energy", "chain"],
+  "tags": [
+    "player",
+    "energy",
+    "chain"
+  ],
   "role": "敌群传导",
   "description": "在密集目标间传导的能量脉冲。",
   "advantage": "对聚集敌群拥有高总收益。",
@@ -13,18 +17,21 @@
   "delivery_type": "hitscan",
   "rpm": 150.0,
   "speed": 3600.0,
-  "lifetime": 0.14,
+  "lifetime": 0.5222222222222223,
   "base_damage": 22.0,
   "ammo_model": "energy",
   "magazine_size": 8,
-  "reserve_ammo": 0,
+  "reserve_ammo": -1,
   "reload_time": 0.0,
   "resource_regen": 1.2,
   "ammo_cost": 1.0,
-  "guide_range": 360.0,
+  "guide_range": 3400.0,
   "switch_time": 0.25,
   "spread_degrees": 0.0,
   "structure_damage_multiplier": 0.7,
   "hud_color": "#A56EFF",
-  "traits": ["链式传导", "群体"]
+  "traits": [
+    "链式传导",
+    "群体"
+  ]
 }

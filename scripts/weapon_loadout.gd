@@ -17,6 +17,8 @@ var switch_remaining := 0.0
 var expanded_remaining := 0.0
 var block_reason := ""
 var switch_sequence := 0
+var reload_sequence := 0
+var last_reload_weapon_id := ""
 
 
 func configure(
@@ -40,6 +42,8 @@ func configure(
     expanded_remaining = 0.0
     block_reason = ""
     switch_sequence = 0
+    reload_sequence = 0
+    last_reload_weapon_id = ""
 
     for index in range(equipped_ids.size()):
         var definition: Dictionary = library.require_weapon(equipped_ids[index])
@@ -206,6 +210,8 @@ func _start_reload_if_needed(index: int) -> void:
         return
     slot["reload_state"] = "Reloading"
     slot["reload_remaining"] = float(definition.get("reload_time", 1.0))
+    reload_sequence += 1
+    last_reload_weapon_id = equipped_ids[index]
 
 
 func _commit_reload(index: int) -> void:
@@ -236,6 +242,10 @@ func get_active_runtime():
 
 func get_active_weapon_id() -> String:
     return "" if equipped_ids.is_empty() else equipped_ids[active_slot]
+
+
+func get_reload_sequence() -> int:
+    return reload_sequence
 
 
 func get_equipped_ids() -> Array[String]:

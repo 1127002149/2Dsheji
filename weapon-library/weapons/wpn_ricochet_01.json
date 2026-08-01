@@ -3,7 +3,11 @@
   "template_id": "template_weapon_base",
   "schema_version": 1,
   "display_name": "折镜弹射枪",
-  "tags": ["player", "projectile", "ricochet"],
+  "tags": [
+    "player",
+    "projectile",
+    "ricochet"
+  ],
   "role": "角度解谜",
   "description": "适合利用墙面角度的高速弹丸武器。",
   "advantage": "可服务角度解谜和掩体后的间接攻击。",
@@ -13,15 +17,18 @@
   "delivery_type": "projectile",
   "rpm": 180.0,
   "speed": 1550.0,
-  "lifetime": 1.1,
+  "lifetime": 1.146774193548387,
   "base_damage": 24.0,
   "magazine_size": 9,
-  "reserve_ammo": 45,
+  "reserve_ammo": -1,
   "reload_time": 1.2,
-  "guide_range": 400.0,
+  "guide_range": 3400.0,
   "switch_time": 0.22,
   "spread_degrees": 0.4,
   "structure_damage_multiplier": 0.9,
   "hud_color": "#F2A7FF",
-  "traits": ["反弹", "角度解谜"]
+  "traits": [
+    "反弹",
+    "角度解谜"
+  ]
 }

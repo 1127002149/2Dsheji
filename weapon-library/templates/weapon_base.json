@@ -2,7 +2,10 @@
   "id": "template_weapon_base",
   "schema_version": 1,
   "display_name": "通用武器模板",
-  "tags": ["player", "v0.7"],
+  "tags": [
+    "player",
+    "v0.7"
+  ],
   "fire_mode": "semi",
   "pattern_id": "single",
   "delivery_type": "projectile",
@@ -11,7 +14,7 @@
   "projectile_id": "projectile_basic",
   "speed": 1400.0,
   "gravity_scale": 0.0,
-  "lifetime": 1.0,
+  "lifetime": 1.2642857142857142,
   "base_damage": 18.0,
   "damage_type": "impact",
   "falloff_curve_id": "falloff.short",
@@ -28,14 +31,19 @@
   "tradeoff": "没有专精优势。",
   "ammo_model": "magazine",
   "magazine_size": 12,
-  "reserve_ammo": 60,
+  "reserve_ammo": -1,
   "reload_time": 1.0,
   "resource_regen": 0.0,
   "ammo_cost": 1.0,
-  "guide_range": 450.0,
+  "guide_range": 3400.0,
   "switch_time": 0.18,
   "spread_degrees": 0.0,
   "structure_damage_multiplier": 1.0,
+  "camera_shake_multiplier": 1.0,
   "hud_color": "#65D9FF",
-  "traits": ["基础"]
+  "traits": [
+    "基础"
+  ],
+  "fire_sound": "",
+  "reload_sound": ""
 }

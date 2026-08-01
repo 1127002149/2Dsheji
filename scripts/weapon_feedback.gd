@@ -29,6 +29,11 @@ static func shake_profile_for(weapon_definition: Dictionary) -> Dictionary:
         1.2,
         6.0
     )
+    amplitude = clampf(
+        amplitude * float(weapon_definition.get("camera_shake_multiplier", 1.0)),
+        0.2,
+        6.0
+    )
     var frequency_hz := clampf(
         lerpf(38.0, 16.0, kinetic_ratio) + minf(rpm / 240.0, 2.5),
         16.0,
@@ -53,9 +58,10 @@ static func shake_profile_for(weapon_definition: Dictionary) -> Dictionary:
 func trigger_weapon(weapon_definition: Dictionary) -> Dictionary:
     var profile := shake_profile_for(weapon_definition)
     var new_amplitude := float(profile.get("amplitude", 0.0))
+    var carried_amplitude := shake_amplitude * 0.25 if remaining > 0.0 else 0.0
     shake_amplitude = minf(
-        maxf(new_amplitude, shake_amplitude * 0.55 + new_amplitude * 0.45),
-        7.0
+        minf(new_amplitude + carried_amplitude, new_amplitude * 1.25),
+        7.0,
     )
     shake_frequency_hz = float(profile.get("frequency_hz", 20.0))
     shake_duration = float(profile.get("duration", 0.1))

@@ -100,16 +100,42 @@ func _run() -> void:
     )
     expect(
         player.apply_wall_pull(0.05, 1, true, false, true),
-        "Continuing to hold toward the wall must return to wall pull after the jump gap",
+        "Continuing to hold toward the wall must stay in wall pull during the re-arm cooldown",
     )
+    expect(
+        player.air_jumps_available == 0,
+        "Sustained interactable-wall contact must not instantly re-arm another double jump",
+    )
+    player.velocity = Vector2(80.0, 120.0)
+    expect(
+        not player.apply_wall_pull(0.016, 1, true, true, true)
+        or player.velocity.y > -500.0,
+        "Repeated jump presses during cooldown must not allow continuous wall climbing",
+    )
+    player.apply_wall_pull(player.wall_jump_rearm_cooldown, 1, true, false, true)
     expect(
         player.air_jumps_available == 1,
-        "Sustained interactable-wall contact must re-arm another double jump",
+        "Wall contact must re-arm one final wall-assisted jump after the cooldown expires",
+    )
+    player.velocity = Vector2(80.0, 120.0)
+    expect(
+        player.apply_wall_pull(0.016, 1, true, true, true),
+        "The second wall-assisted jump in one airtime must still be available",
     )
     expect(
-        player.apply_wall_pull(0.016, 1, true, true, true)
-        and player.velocity.y < -500.0,
-        "Repeated jump presses must allow climbing a high interactable wall",
+        player.velocity.y < -500.0 and player.air_jumps_available == 0,
+        "The second wall-assisted jump must consume the final climb step",
+    )
+    player.apply_wall_pull(player.wall_jump_rearm_cooldown, 1, true, false, true)
+    expect(
+        player.air_jumps_available == 0,
+        "Waiting on the same wall must not restore jumps after the wall-climb budget is exhausted",
+    )
+    player.velocity = Vector2(80.0, 120.0)
+    player.apply_wall_pull(0.016, 1, true, true, true)
+    expect(
+        player.velocity.y > -500.0,
+        "A third wall-assisted jump in one airtime must be rejected",
     )
 
     _finish()

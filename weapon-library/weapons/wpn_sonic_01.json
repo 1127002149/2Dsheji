@@ -3,7 +3,11 @@
   "template_id": "template_weapon_base",
   "schema_version": 1,
   "display_name": "震荡推射器",
-  "tags": ["player", "control", "cone"],
+  "tags": [
+    "player",
+    "control",
+    "cone"
+  ],
   "role": "击退控场",
   "description": "扇形低伤害强推冲击。",
   "advantage": "可把目标推入落物区并分离敌群。",
@@ -13,19 +17,23 @@
   "delivery_type": "projectile",
   "rpm": 55.0,
   "speed": 900.0,
-  "lifetime": 0.45,
+  "lifetime": 1.9388888888888889,
   "base_damage": 6.0,
   "pellet_count": 5,
   "ammo_model": "energy",
   "magazine_size": 3,
-  "reserve_ammo": 0,
+  "reserve_ammo": -1,
   "reload_time": 0.0,
   "resource_regen": 0.9,
   "ammo_cost": 1.0,
-  "guide_range": 240.0,
+  "guide_range": 3400.0,
   "switch_time": 0.22,
   "spread_degrees": 18.0,
   "structure_damage_multiplier": 0.6,
   "hud_color": "#B987FF",
-  "traits": ["扇形", "强推", "低伤害"]
+  "traits": [
+    "扇形",
+    "强推",
+    "低伤害"
+  ]
 }

@@ -25,6 +25,7 @@ func _run() -> void:
     var player = player_script.new()
     scene.add_child(player)
     await process_frame
+    player.set_process(false)
     expect(player.has_signal("weapon_status_changed"), "Player must expose weapon library status to the HUD")
     expect(player.weapon_ready, "Player must block gameplay until the weapon library is valid")
     expect_equal(player.weapon_definition.get("id"), "wpn_pistol_01", "Player must equip the registered prototype pistol")
@@ -37,8 +38,17 @@ func _run() -> void:
     hud.bind_player(player)
     expect_equal(hud.weapon_label.text, "武器库 16 把  |  v0.10.0", "HUD must show the active data-driven library")
 
-    player._shoot()
+    var pistol_sequence_before: int = player.weapon_runtime.shot_sequence
+    Input.action_press("shoot")
+    player._process(0.0)
     await process_frame
+    player._process(0.26)
+    Input.action_release("shoot")
+    expect_equal(
+        player.weapon_runtime.shot_sequence,
+        pistol_sequence_before + 1,
+        "Holding the semi-automatic pistol for 0.26 seconds must fire only once",
+    )
     var spawned_projectiles := get_nodes_in_group("projectile")
     expect_equal(spawned_projectiles.size(), 1, "Player shooting must create one data-driven projectile")
     if not spawned_projectiles.is_empty():

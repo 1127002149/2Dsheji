@@ -19,7 +19,8 @@ var projectile_color := Color(1.0, 0.92, 0.45)
 const WORLD_GRAVITY := 1700.0
 const HITSCAN_TRACER_LIFETIME := 0.045
 const PROJECTILE_LIFETIME_MULTIPLIER := 2.0
-const PROJECTILE_VISUAL_SCALE := 1.5
+const PROJECTILE_LINE_LENGTH := 34.0
+const PROJECTILE_LINE_WIDTH := 3.0
 
 func setup_from_shot(
     new_shot_context: Dictionary,
@@ -108,9 +109,9 @@ func get_motion_velocity() -> Vector2:
 
 func get_visual_metrics() -> Dictionary:
     var metrics := {
-        "radius": 5.0 * PROJECTILE_VISUAL_SCALE,
-        "trail_length": 12.0 * PROJECTILE_VISUAL_SCALE,
-        "trail_width": 3.0 * PROJECTILE_VISUAL_SCALE,
+        "shape": "line",
+        "line_length": PROJECTILE_LINE_LENGTH,
+        "line_width": PROJECTILE_LINE_WIDTH,
     }
     metrics.make_read_only()
     return metrics
@@ -171,15 +172,20 @@ func _draw() -> void:
             draw_circle(trace_endpoint, 3.0, projectile_color)
         return
     var metrics := get_visual_metrics()
+    var line_length := float(metrics["line_length"])
+    var line_width := float(metrics["line_width"])
+    var start := Vector2(-line_length * 0.72, 0.0)
+    var finish := Vector2(line_length * 0.28, 0.0)
     draw_line(
-        Vector2(-float(metrics["trail_length"]), 0),
-        Vector2.ZERO,
-        Color(projectile_color, 0.55),
-        float(metrics["trail_width"])
+        start,
+        finish,
+        Color(projectile_color, 0.24),
+        line_width * 2.2,
     )
-    draw_circle(
-        Vector2.ZERO,
-        float(metrics["radius"]),
-        projectile_color.lightened(0.28)
+    draw_line(
+        start,
+        finish,
+        projectile_color.lightened(0.28),
+        line_width,
     )
 

@@ -29,6 +29,7 @@ func _run() -> void:
     var player_script = load("res://scripts/player.gd")
     var projectile_script = load("res://scripts/projectile.gd")
     var pushable_script = load("res://scripts/pushable_body.gd")
+    var resolver_script = load("res://scripts/combat_resolver.gd")
     var feedback_script = (
         load("res://scripts/weapon_feedback.gd")
         if ResourceLoader.exists("res://scripts/weapon_feedback.gd")
@@ -38,6 +39,7 @@ func _run() -> void:
     expect(player_script != null, "Player must load")
     expect(projectile_script != null, "Projectile must load")
     expect(pushable_script != null, "Pushable rigid body must load")
+    expect(resolver_script != null, "Combat resolver must load")
     expect(
         feedback_script != null,
         "A reusable weapon-to-camera feedback component must exist",
@@ -47,6 +49,7 @@ func _run() -> void:
         or player_script == null
         or projectile_script == null
         or pushable_script == null
+        or resolver_script == null
     ):
         _finish()
         return
@@ -60,19 +63,73 @@ func _run() -> void:
         return
 
     var expected_speeds := {
-        "wpn_pistol_01": 5200.0,
-        "wpn_rifle_01": 6200.0,
-        "wpn_sniper_01": 8500.0,
+        "wpn_pistol_01": 6800.0,
+        "wpn_rifle_01": 7600.0,
+        "wpn_sniper_01": 10500.0,
     }
+    var expected_damage := {
+        "wpn_pistol_01": 2,
+        "wpn_rifle_01": 1,
+        "wpn_sniper_01": 6,
+    }
+    var resolver = resolver_script.new()
+    var damage_owner: Dictionary = resolver.make_owner_snapshot(
+        "player",
+        "player",
+        "grounded",
+        true,
+        false,
+        false,
+        Vector2.ZERO,
+        Vector2.ZERO,
+        Vector2.RIGHT,
+        Transform2D.IDENTITY,
+        1
+    )
     for weapon_id in expected_speeds:
         var definition: Dictionary = library.require_weapon(weapon_id)
         expect(
             definition.get("delivery_type") == "projectile",
             "%s must fire a visible physical projectile" % weapon_id,
         )
+        expect_close(
+            float(definition.get("speed", 0.0)),
+            expected_speeds[weapon_id],
+            0.001,
+            "%s projectile speed must match the combat revision" % weapon_id,
+        )
+        var physical_range: float = (
+            float(definition.get("speed", 0.0))
+            * float(definition.get("lifetime", 0.0))
+            * projectile_script.PROJECTILE_LIFETIME_MULTIPLIER
+        )
         expect(
-            float(definition.get("speed", 0.0)) >= expected_speeds[weapon_id],
-            "%s projectile speed must meet the faster v0.10 baseline" % weapon_id,
+            physical_range >= Vector2(3200.0, 900.0).length(),
+            "%s physical range must cover the expanded map diagonal" % weapon_id,
+        )
+        var damage_event: Dictionary = resolver.resolve_damage(
+            definition,
+            damage_owner,
+            {
+                "entity_id": "enemy",
+                "team_id": "enemy",
+                "armor": 0.0,
+                "resistance": 1.0,
+                "state_multiplier": 1.0,
+                "is_dead": false,
+            },
+            {
+                "event_id": "damage-test:%s" % weapon_id,
+                "hit_position": Vector2.ZERO,
+                "distance_multiplier": 1.0,
+                "weak_point_multiplier": 1.0,
+                "critical_multiplier": 1.0,
+                "target_multiplier": 1.0,
+            }
+        )
+        expect(
+            int(damage_event.get("final_damage", -1)) == expected_damage[weapon_id],
+            "%s must resolve the intended unarmored damage" % weapon_id,
         )
 
     var world := Node2D.new()
@@ -125,6 +182,18 @@ func _run() -> void:
             > float(pistol_profile.get("amplitude", 0.0)),
             "Sniper kinetic feedback must be stronger than pistol feedback",
         )
+        expect(
+            float(pistol_profile.get("amplitude", 999.0)) < 1.2,
+            "Pistol camera shake must be reduced below the old minimum amplitude",
+        )
+        var feedback = feedback_script.new()
+        feedback.trigger_weapon(library.require_weapon("wpn_sniper_01"))
+        feedback.trigger_weapon(library.require_weapon("wpn_pistol_01"))
+        expect(
+            feedback.shake_amplitude < 1.2,
+            "Pistol shake must stay reduced even while sniper shake is active",
+        )
+        feedback.free()
         expect(
             float(rifle_profile.get("frequency_hz", 0.0))
             > float(sniper_profile.get("frequency_hz", 999.0)),

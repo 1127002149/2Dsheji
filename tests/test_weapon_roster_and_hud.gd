@@ -81,9 +81,42 @@ func _run() -> void:
             "%s must document a tactical tradeoff" % weapon_id,
         )
         expect(
-            float(definition.get("guide_range", 9999.0)) <= 450.0,
-            "%s pre-aim guide must respect the halved 450-pixel maximum" % weapon_id,
+            int(definition.get("reserve_ammo", 0)) == -1,
+            "%s reserve ammunition must be infinite for testing" % weapon_id,
         )
+        expect(
+            float(definition.get("guide_range", 0.0)) >= 3300.0,
+            "%s guide range must cover the expanded map diagonal" % weapon_id,
+        )
+        if weapon_id in ["wpn_pistol_01", "wpn_rifle_01", "wpn_sniper_01"]:
+            for sound_field in ["fire_sound", "reload_sound"]:
+                var sound_path := str(definition.get(sound_field, ""))
+                expect(
+                    not sound_path.is_empty(),
+                    "%s must declare %s" % [weapon_id, sound_field],
+                )
+                expect(
+                    sound_path.get_extension().to_lower() in ["mp3", "wav"],
+                    "%s %s must use an imported audio asset" % [weapon_id, sound_field],
+                )
+                expect(
+                    FileAccess.file_exists(sound_path),
+                    "%s %s must exist at %s" % [weapon_id, sound_field, sound_path],
+                )
+                var audio_stream := load(sound_path) as AudioStream
+                expect(
+                    audio_stream != null,
+                    "%s %s must load as an audio stream" % [weapon_id, sound_field],
+                )
+                if (
+                    weapon_id == "wpn_pistol_01"
+                    and sound_field == "fire_sound"
+                ):
+                    expect_equal(
+                        sound_path,
+                        "res://assets/audio/手枪开火.mp3",
+                        "Pistol must bind the newly supplied firing sound",
+                    )
 
     var world := Node2D.new()
     root.add_child(world)
@@ -95,8 +128,18 @@ func _run() -> void:
 
     expect_equal(
         player.aim_guide_range,
-        450.0,
-        "The global pre-aim maximum must be reduced from 900 to 450 pixels",
+        3400.0,
+        "The global pre-aim maximum must cover the expanded map diagonal",
+    )
+    expect(
+        player.get_node_or_null("WeaponAudio") != null,
+        "Player must own a weapon audio player for firing sounds",
+    )
+    var weapon_audio := player.get_node_or_null("WeaponAudio") as AudioStreamPlayer
+    var reload_audio := player.get_node_or_null("ReloadAudio") as AudioStreamPlayer
+    expect(
+        reload_audio != null,
+        "Player must own a separate audio player for reload sounds",
     )
     expect(
         player.weapon_loadout != null,
@@ -115,6 +158,54 @@ func _run() -> void:
         16,
         "Player diagnostics must expose the full 16-weapon library",
     )
+
+    player.refresh_aim_snapshot(Vector2(500.0, 100.0))
+    player._shoot()
+    await process_frame
+    expect(weapon_audio.stream != null, "Firing the pistol must load its audio stream")
+    if weapon_audio.stream != null:
+        expect_equal(
+            weapon_audio.stream.resource_path,
+            "res://assets/audio/手枪开火.mp3",
+            "Firing the pistol must play the newly supplied sound",
+        )
+    player.weapon_loadout.tick(1.0)
+
+    expect(
+        player.weapon_loadout.has_method("get_reload_sequence"),
+        "Weapon loadout must expose a one-shot reload event sequence",
+    )
+    if player.weapon_loadout.has_method("get_reload_sequence"):
+        var sequence_before: int = player.weapon_loadout.get_reload_sequence()
+        player.weapon_loadout.slots[0]["ammo_in_magazine"] = 0.0
+        player.weapon_loadout._start_reload_if_needed(0)
+        var sequence_started: int = player.weapon_loadout.get_reload_sequence()
+        expect_equal(
+            sequence_started,
+            sequence_before + 1,
+            "Starting a pistol reload must publish exactly one event",
+        )
+        player.weapon_loadout._start_reload_if_needed(0)
+        expect_equal(
+            player.weapon_loadout.get_reload_sequence(),
+            sequence_started,
+            "An already-reloading magazine must not publish duplicate events",
+        )
+        player.tick_weapon_system(0.0)
+        expect_equal(
+            int(player.get("last_reload_sequence")),
+            sequence_started,
+            "Player must consume the newest reload event",
+        )
+        if reload_audio != null:
+            expect(reload_audio.stream != null, "Reload event must load an audio stream")
+            if reload_audio.stream != null:
+                expect_equal(
+                    reload_audio.stream.resource_path,
+                    "res://assets/audio/sfx_pistol_reload.mp3",
+                    "Pistol reload must use its assigned Pixabay sound",
+                )
+        player.weapon_loadout.tick(10.0)
 
     expect(
         player.request_weapon_switch(-1),

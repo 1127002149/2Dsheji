@@ -3,7 +3,11 @@
   "template_id": "template_weapon_base",
   "schema_version": 1,
   "display_name": "三脉点射枪",
-  "tags": ["player", "burst", "stagger"],
+  "tags": [
+    "player",
+    "burst",
+    "stagger"
+  ],
   "role": "中距节奏",
   "description": "一次射出三发的中距离点射武器。",
   "advantage": "三发集中命中可形成高瞬时伤害。",
@@ -13,16 +17,19 @@
   "delivery_type": "hitscan",
   "rpm": 143.0,
   "speed": 3400.0,
-  "lifetime": 0.14,
+  "lifetime": 0.55,
   "base_damage": 12.0,
   "pellet_count": 3,
   "magazine_size": 24,
-  "reserve_ammo": 96,
+  "reserve_ammo": -1,
   "reload_time": 1.25,
-  "guide_range": 430.0,
+  "guide_range": 3400.0,
   "switch_time": 0.2,
   "spread_degrees": 0.8,
   "structure_damage_multiplier": 1.0,
   "hud_color": "#76D682",
-  "traits": ["三连发", "硬直"]
+  "traits": [
+    "三连发",
+    "硬直"
+  ]
 }

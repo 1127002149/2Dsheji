@@ -3,7 +3,11 @@
   "template_id": "template_weapon_base",
   "schema_version": 1,
   "display_name": "熔线喷射器",
-  "tags": ["player", "energy", "flame"],
+  "tags": [
+    "player",
+    "energy",
+    "flame"
+  ],
   "role": "区域封锁",
   "description": "短程宽角度燃烧喷流。",
   "advantage": "覆盖面宽，适合压制通道和点燃危险物。",
@@ -13,19 +17,22 @@
   "delivery_type": "projectile",
   "rpm": 360.0,
   "speed": 820.0,
-  "lifetime": 0.32,
+  "lifetime": 2.123170731707317,
   "base_damage": 18.0,
   "pellet_count": 3,
   "ammo_model": "energy",
   "magazine_size": 80,
-  "reserve_ammo": 0,
+  "reserve_ammo": -1,
   "reload_time": 0.0,
   "resource_regen": 8.0,
   "ammo_cost": 4.0,
-  "guide_range": 200.0,
+  "guide_range": 3400.0,
   "switch_time": 0.24,
   "spread_degrees": 10.0,
   "structure_damage_multiplier": 1.2,
   "hud_color": "#FF7A32",
-  "traits": ["燃烧", "区域封锁"]
+  "traits": [
+    "燃烧",
+    "区域封锁"
+  ]
 }

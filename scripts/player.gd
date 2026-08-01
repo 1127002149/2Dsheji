@@ -35,7 +35,9 @@ signal died
 @export var hover_duration := 0.5
 @export var hover_gravity_scale := 0.18
 @export var hover_start_velocity := -80.0
-@export var aim_guide_range := 450.0
+@export var wall_jump_rearm_cooldown := 0.45
+@export var max_wall_climb_jumps := 2
+@export var aim_guide_range := 3400.0
 @export var aim_center_deadzone := 32.0
 
 var health := 3
@@ -48,6 +50,8 @@ var coyote_timer := 0.0
 var jump_buffer_timer := 0.0
 var dash_timer := 0.0
 var hover_remaining := 0.5
+var wall_jump_rearm_timer := 0.0
+var wall_climb_jumps_remaining := 2
 var dead := false
 var weapon_ready := false
 var weapon_definition: Dictionary = {}
@@ -68,23 +72,28 @@ var inventory_open := false
 var nearby_interactable: Node
 var camera: Camera2D
 var weapon_feedback
+var weapon_audio: AudioStreamPlayer
+var reload_audio: AudioStreamPlayer
+var last_reload_sequence := 0
 
 func _ready() -> void:
     health = max_health
     air_jumps_available = max_air_jumps
+    wall_climb_jumps_remaining = max_wall_climb_jumps
     hover_remaining = hover_duration
     inventory = InventoryScript.new()
     inventory.changed.connect(_on_inventory_changed)
     add_to_group("player")
     z_index = 10
     collision_layer = 1
-    collision_mask = 2 | 4
+    collision_mask = 2 | 4 | 8
     _create_collision()
     _create_camera()
     weapon_feedback = WeaponFeedbackScript.new()
     weapon_feedback.name = "WeaponFeedback"
     add_child(weapon_feedback)
     weapon_feedback.configure(camera)
+    _create_weapon_audio()
     muzzle = Marker2D.new()
     muzzle.name = "Muzzle"
     muzzle.position = Vector2(28, -4)
@@ -127,9 +136,21 @@ func _create_camera() -> void:
     camera.position_smoothing_speed = 7.0
     camera.limit_left = 0
     camera.limit_top = 0
-    camera.limit_right = 1600
+    camera.limit_right = 3200
     camera.limit_bottom = 900
     add_child(camera)
+
+func _create_weapon_audio() -> void:
+    weapon_audio = get_node_or_null("WeaponAudio") as AudioStreamPlayer
+    if weapon_audio == null:
+        weapon_audio = AudioStreamPlayer.new()
+        weapon_audio.name = "WeaponAudio"
+        add_child(weapon_audio)
+    reload_audio = get_node_or_null("ReloadAudio") as AudioStreamPlayer
+    if reload_audio == null:
+        reload_audio = AudioStreamPlayer.new()
+        reload_audio.name = "ReloadAudio"
+        add_child(reload_audio)
 
 func _unhandled_input(event: InputEvent) -> void:
     if event.is_action_pressed("toggle_backpack"):
@@ -157,7 +178,7 @@ func _process(delta: float) -> void:
     refresh_aim_snapshot(mouse_world)
     if (
         weapon_ready
-        and Input.is_action_pressed("shoot")
+        and _is_shoot_input_active()
         and weapon_loadout != null
         and weapon_loadout.can_fire()
         and not inventory_open
@@ -165,6 +186,11 @@ func _process(delta: float) -> void:
     ):
         _shoot()
     queue_redraw()
+
+func _is_shoot_input_active() -> bool:
+    if str(weapon_definition.get("fire_mode", "semi")) == "semi":
+        return Input.is_action_just_pressed("shoot")
+    return Input.is_action_pressed("shoot")
 
 func _physics_process(delta: float) -> void:
     if inventory_open:
@@ -190,7 +216,9 @@ func _physics_process(delta: float) -> void:
         coyote_timer = 0.10
         dashes_available = 1
         air_jumps_available = max_air_jumps
+        wall_climb_jumps_remaining = max_wall_climb_jumps
         hover_remaining = hover_duration
+        wall_jump_rearm_timer = 0.0
     else:
         coyote_timer = maxf(0.0, coyote_timer - delta)
 
@@ -213,6 +241,8 @@ func _physics_process(delta: float) -> void:
     var wall_side := _wall_side()
     var pressing_wall := wall_side != 0 and signf(input_axis) == float(wall_side)
     var on_usable_wall := not is_on_floor() and pressing_wall
+    if not on_usable_wall:
+        wall_jump_rearm_timer = maxf(0.0, wall_jump_rearm_timer - delta)
 
     if Input.is_action_just_pressed("dash") and dashes_available > 0 and GameplayRules.can_act(current_state, "dash"):
         _start_dash(input_axis)
@@ -366,16 +396,24 @@ func apply_wall_pull(
 ) -> bool:
     if wall_side == 0 or not holding_toward_wall:
         return false
+    wall_jump_rearm_timer = maxf(0.0, wall_jump_rearm_timer - delta)
     current_state = "wall_pull"
-    air_jumps_available = max_air_jumps
+    if wall_jump_rearm_timer <= 0.0 and wall_climb_jumps_remaining > 0:
+        air_jumps_available = max_air_jumps
     velocity.x = move_toward(
         velocity.x,
         0.0,
         wall_pull_deceleration * delta
     )
-    if jump_pressed and try_double_jump(false, false):
+    if (
+        jump_pressed
+        and wall_climb_jumps_remaining > 0
+        and try_double_jump(false, false)
+    ):
+        wall_climb_jumps_remaining -= 1
         hover_remaining = hover_duration
         jump_buffer_timer = 0.0
+        wall_jump_rearm_timer = wall_jump_rearm_cooldown
         return true
     if velocity.y < 0.0 or (jump_held and hover_remaining > 0.0):
         velocity.y += gravity * apply_air_hold(delta, jump_held) * delta
@@ -533,6 +571,7 @@ func _shoot() -> void:
         return
     if weapon_feedback != null:
         weapon_feedback.trigger_weapon(weapon_definition)
+    _play_weapon_sound(weapon_definition, "fire_sound", weapon_audio)
     var pellet_count := int(weapon_definition.get("pellet_count", 1))
     var spread_radians := deg_to_rad(
         float(weapon_definition.get("spread_degrees", 0.0))
@@ -553,6 +592,21 @@ func _shoot() -> void:
             pellet_count
         )
     weapon_status_changed.emit(get_weapon_status())
+
+func _play_weapon_sound(
+    active_definition: Dictionary,
+    sound_field: String,
+    audio_player: AudioStreamPlayer
+) -> void:
+    if audio_player == null:
+        return
+    var sound_path := str(active_definition.get(sound_field, ""))
+    if sound_path.is_empty():
+        return
+    var stream := load(sound_path) as AudioStream
+    if stream is AudioStream:
+        audio_player.stream = stream
+        audio_player.play()
 
 func _spawn_projectile(
     shot_context: Dictionary,
@@ -595,6 +649,7 @@ func _load_weapon_library() -> void:
         ["wpn_pistol_01", "wpn_rifle_01", "wpn_sniper_01"],
         "player"
     )
+    last_reload_sequence = weapon_loadout.get_reload_sequence()
     _sync_active_weapon()
     weapon_status_changed.emit(get_weapon_status())
 
@@ -623,6 +678,13 @@ func tick_weapon_system(delta: float) -> void:
     var changed: bool = weapon_loadout.tick(delta, current_state)
     if changed:
         _sync_active_weapon()
+    var reload_sequence: int = weapon_loadout.get_reload_sequence()
+    if reload_sequence != last_reload_sequence:
+        last_reload_sequence = reload_sequence
+        var reload_definition: Dictionary = weapon_library.require_weapon(
+            weapon_loadout.last_reload_weapon_id
+        )
+        _play_weapon_sound(reload_definition, "reload_sound", reload_audio)
     weapon_status_changed.emit(get_weapon_status())
 
 func _sync_active_weapon() -> void:
@@ -689,6 +751,24 @@ func take_damage(amount: int, source_position: Vector2 = global_position) -> voi
     await get_tree().create_timer(0.35).timeout
     if not dead:
         current_state = "airborne"
+
+func get_combat_snapshot() -> Dictionary:
+    var snapshot := {
+        "entity_id": "player:%d" % get_instance_id(),
+        "team_id": "player",
+        "health": health,
+        "max_health": max_health,
+        "armor": 0.0,
+        "resistance": 1.0,
+        "state_multiplier": 1.0,
+        "is_dead": dead,
+        "tags": ["player"],
+    }
+    snapshot.make_read_only()
+    return snapshot
+
+func apply_damage(amount: int, hit_point: Vector2 = global_position) -> void:
+    take_damage(amount, hit_point)
 
 func _die() -> void:
     if dead:
